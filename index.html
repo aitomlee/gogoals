@@ -51,12 +51,18 @@ button{min-height:38px;cursor:pointer}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .wrap{max-width:1440px;margin:0 auto;padding:0 14px 40px}
+/* 全螢幕時完全用盡寬度，日期欄自動拉闊 */
+:fullscreen .wrap,:fullscreen .toolbar-in{max-width:none}
+:fullscreen body{font-size:16px}
+:fullscreen{background:var(--bg)}
 
 /* ---------- toolbar ---------- */
 .toolbar{position:sticky;top:0;z-index:40;background:var(--panel);
   border-bottom:1px solid var(--line);box-shadow:0 2px 10px rgba(0,0,0,.05)}
 .toolbar-in{max-width:1440px;margin:0 auto;padding:8px 14px;display:flex;flex-wrap:wrap;
   gap:8px;align-items:center}
+/* 寬／超寬螢幕：放寬版面上限，唔使全螢幕都睇得闊啲 */
+@media (min-width:1800px){.wrap,.toolbar-in{max-width:2200px}}
 .brand{display:flex;flex-direction:column;line-height:1.15;margin-right:4px}
 .brand b{font-size:19px;letter-spacing:.01em}
 .brand small{font-size:11px;color:var(--muted);letter-spacing:.14em}
@@ -369,6 +375,7 @@ body.print-bw .cal{filter:grayscale(1)}
         <option value="dark">深色</option>
       </select>
     </label>
+    <button class="btn" id="fullscreenBtn" aria-pressed="false" title="全螢幕顯示，寬螢幕睇得更大更清楚">⛶ 全螢幕</button>
     <button class="btn" id="printBtn">列印</button>
     <button class="btn" id="aiBtn">✦ AI 目標規劃</button>
     <button class="btn" id="addLunarBtn">農 新增農曆紀念日</button>
@@ -385,7 +392,7 @@ body.print-bw .cal{filter:grayscale(1)}
   <div class="banner" id="storageBanner" hidden></div>
 
   <div class="catbar" id="catBar" aria-label="分類篩選"></div>
-  <p class="hint" style="margin:2px 0 0">拖拉日期範圍新增事項；拖拉事項改期，拉兩端改長短，按住 Alt／Option 拖拉複製。觸控裝置可先撳開始日期，再撳結束日期。撳分類開關顯示，按住 Ctrl／Cmd 撳只顯示該類。季度視圖同全年一樣一個月一行。Sometime 事項可拖去另一個月份的暫存格搬月（空月份格也可以），或用事項下的「上月／下月／搬移…」按鈕跨月、跨年搬移，搬移後仍未定日期；拖到日期上則指定該日加入日曆。「農」標記是農曆紀念日，每年自動換算西曆日期，撳標記可查看詳情與編輯（不能拖拉改期）。</p>
+  <p class="hint" style="margin:2px 0 0">拖拉日期範圍新增事項；拖拉事項改期（可上下拖去另一個月份行），拉兩端改長短，按住 Alt／Option 拖拉複製。觸控裝置可先撳開始日期，再撳結束日期。撳分類開關顯示，按住 Ctrl／Cmd 撳只顯示該類。季度視圖同全年一樣一個月一行。Sometime 事項可拖去另一個月份的暫存格搬月（空月份格也可以），或用事項下的「上月／下月／搬移…」按鈕跨月、跨年搬移，搬移後仍未定日期；拖到日期上則指定該日加入日曆。「農」標記是農曆紀念日，每年自動換算西曆日期，撳標記可查看詳情與編輯（不能拖拉改期）。</p>
 
   <div class="dayinfo" id="dayInfo" hidden></div>
 
@@ -1209,6 +1216,7 @@ function barHTML(it,extraStyle){
       (it.isLunarReminder?" lunar-reminder":"")+'" tabindex="0" role="button"'+
       ' data-bar="1" data-lunar="1" data-id="'+esc(it.lunarId)+'" data-inst="'+it.instStart+'"'+
       ' data-occ="'+it.occSolar+'" data-start="'+it.instStart+'" data-end="'+it.instEnd+'"'+
+      ' data-seg-start="'+(it.segStart||it.instStart)+'" data-seg-end="'+(it.segEnd||it.instEnd)+'"'+
       ' style="'+style+(extraStyle||"")+'" title="'+esc(detail)+
       '" aria-label="'+esc(label+"，"+it.lunarText)+'">'+
       '<span class="lunar-badge">農</span>'+esc(label)+"</div>";
@@ -1220,6 +1228,7 @@ function barHTML(it,extraStyle){
   return '<div class="bar pat-'+cat.pattern+dim+(it.milestone?" milestone":"")+'" tabindex="0" role="button"'+
     ' data-bar="1" data-id="'+esc(it.seriesId)+'" data-inst="'+it.instStart+'"'+
     ' data-start="'+it.instStart+'" data-end="'+it.instEnd+'"'+
+    ' data-seg-start="'+(it.segStart||it.instStart)+'" data-seg-end="'+(it.segEnd||it.instEnd)+'"'+
     ' style="background-color:'+cat.color+";border-color:"+cat.color+";color:"+textOn(cat.color)+
     (extraStyle||"")+'" title="'+esc(it.title+" · "+dateLabel(it.instStart)+" 至 "+dateLabel(it.instEnd))+
     '" aria-label="'+esc(it.title)+'">'+
@@ -1625,6 +1634,51 @@ function openBarEditor(id,instStart){
 /* ================= 拖拉：改期／拉長／複製／拖選新增 ================= */
 let drag=null;
 const calEl=$("#calendar");
+/* 全年／季度視圖：由指標位置找出目標月份行與日期欄，
+   令事項可以上下拖去另一個月份（不只是同一行左右移動）。
+   非月份行視圖（月份／週 strip）回傳 null，改用水平日數位移。 */
+function dropDateAt(x,y){
+  const rows=$$("#calendar .month-row");
+  if(!rows.length)return null;
+  let row=null,best=Infinity;
+  for(const r of rows){
+    const rc=r.getBoundingClientRect();
+    if(y>=rc.top&&y<=rc.bottom){row=r;break}
+    const dist=y<rc.top?rc.top-y:y-rc.bottom;
+    if(dist<best){best=dist;row=r}
+  }
+  if(!row||best>60)return null;
+  const cells=Array.from(row.querySelectorAll("[data-date]"));
+  if(!cells.length)return null;
+  let cell=cells[0],bestX=Infinity;
+  for(const c of cells){
+    const rc=c.getBoundingClientRect();
+    if(x>=rc.left&&x<=rc.right)return c.dataset.date;
+    const dist=x<rc.left?rc.left-x:x-rc.right;
+    if(dist<bestX){bestX=dist;cell=c}
+  }
+  return cell.dataset.date;
+}
+/* 由拖拉結果計新開始／結束日期：有目標日期（月份行視圖）時以目標
+   月份／日期為準並保留原長度（跨年亦然）；否則用水平位移日數。 */
+function computeDragDates(kind,origStart,origEnd,grabDate,dropDate,dd){
+  let ns=origStart,ne=origEnd;
+  if(dropDate){
+    if(kind==="move"){
+      ns=addDays(dropDate,-diffDays(origStart,grabDate));
+      ne=addDays(ns,diffDays(origStart,origEnd));
+    }else if(kind==="resize-l"){
+      ns=addDays(dropDate,-diffDays(origStart,grabDate));
+      if(ns>ne)ns=ne;
+    }else{
+      ne=addDays(dropDate,diffDays(grabDate,origEnd));
+      if(ne<ns)ne=ns;
+    }
+  }else if(kind==="move"){ns=addDays(ns,dd);ne=addDays(ne,dd)}
+  else if(kind==="resize-l"){ns=addDays(ns,dd);if(ns>ne)ns=ne}
+  else{ne=addDays(ne,dd);if(ne<ns)ne=ns}
+  return[ns,ne];
+}
 calEl.addEventListener("pointerdown",e=>{
   const bar=e.target.closest("[data-bar]");
   if(bar&&bar.dataset.lunar){
@@ -1634,11 +1688,19 @@ calEl.addEventListener("pointerdown",e=>{
   }
   if(bar){
     const handle=e.target.closest("[data-handle]");
+    /* 跨月／跨年事項在每個月份行只顯示一段：dayW 與抓取位置要按該段計算，
+       不能用完整事項長度，否則拖拉距離會被放大／縮小 */
+    const segStart=bar.dataset.segStart||bar.dataset.start;
+    const segEnd=bar.dataset.segEnd||bar.dataset.end;
+    const rect=bar.getBoundingClientRect();
+    const dayW=Math.max(10,rect.width/(diffDays(segStart,segEnd)+1));
+    const grabOffset=Math.min(diffDays(segStart,segEnd),
+      Math.max(0,Math.floor((e.clientX-rect.left)/dayW)));
     drag={kind:handle?(handle.dataset.handle==="l"?"resize-l":"resize-r"):"move",
       id:bar.dataset.id,instStart:bar.dataset.inst,
       origStart:bar.dataset.start,origEnd:bar.dataset.end,
-      x0:e.clientX,alt:e.altKey,moved:false,el:bar,
-      dayW:Math.max(10,bar.getBoundingClientRect().width/(diffDays(bar.dataset.start,bar.dataset.end)+1))};
+      grabDate:addDays(segStart,grabOffset),
+      x0:e.clientX,y0:e.clientY,alt:e.altKey,moved:false,el:bar,dayW,dropDate:null};
     bar.setPointerCapture(e.pointerId);
     e.preventDefault();return;
   }
@@ -1664,12 +1726,14 @@ calEl.addEventListener("pointermove",e=>{
     }
     return;
   }
-  const dd=Math.round((e.clientX-drag.x0)/drag.dayW);
+  const dx=e.clientX-drag.x0,dy=e.clientY-drag.y0;
+  const dd=Math.round(dx/drag.dayW);
   drag.dd=dd;
-  if(dd!==0)drag.moved=true;
-  if(drag.kind==="move")drag.el.style.transform="translateX("+(dd*drag.dayW)+"px)";
-  else if(drag.kind==="resize-r")
-    drag.el.style.width=Math.max(drag.dayW,drag.el.getBoundingClientRect().width)+"px";
+  drag.dropDate=dropDateAt(e.clientX,e.clientY);
+  if(Math.hypot(dx,dy)>5)drag.moved=true;
+  if(drag.kind==="move")
+    drag.el.style.transform="translate("+dx+"px,"+dy+"px)";
+  else drag.el.style.transform="translateX("+dx+"px)";
   drag.el.style.opacity=".85";drag.el.style.zIndex="20";
 });
 calEl.addEventListener("pointerup",e=>{
@@ -1689,12 +1753,12 @@ calEl.addEventListener("pointerup",e=>{
     return;
   }
   d.el.style.transform="";d.el.style.opacity="";d.el.style.zIndex="";
-  if(!d.moved||!d.dd){openBarEditor(d.id,d.instStart);return}
+  if(!d.moved){openBarEditor(d.id,d.instStart);return}
   const ev=state.events.find(x=>x.id===d.id);if(!ev){render();return}
-  let ns=d.origStart,ne=d.origEnd;
-  if(d.kind==="move"){ns=addDays(ns,d.dd);ne=addDays(ne,d.dd)}
-  else if(d.kind==="resize-l"){ns=addDays(ns,d.dd);if(ns>ne)ns=ne}
-  else{ne=addDays(ne,d.dd);if(ne<ns)ne=ns}
+  /* 放開位置再計一次目標日期，確保與最後指標位置一致 */
+  const dropDate=dropDateAt(e.clientX,e.clientY)||d.dropDate;
+  const[ns,ne]=computeDragDates(d.kind,d.origStart,d.origEnd,d.grabDate,dropDate,d.dd||0);
+  if(ns===d.origStart&&ne===d.origEnd){render();return}
   const apply=scope=>{
     if(d.alt){
       const copy=JSON.parse(JSON.stringify(ev));
@@ -2235,6 +2299,24 @@ $("#todayBtn").addEventListener("click",()=>{
   if(el)el.scrollIntoView({block:"center",inline:"center",behavior:"smooth"});
 });
 $("#addBtn").addEventListener("click",()=>openEventEditor({start:todayStr(),end:todayStr()}));
+/* 全螢幕：寬／超寬螢幕用盡寬度（版面 CSS 見 :fullscreen 規則） */
+function syncFullscreenBtn(){
+  const on=!!document.fullscreenElement;
+  const b=$("#fullscreenBtn");
+  b.textContent=on?"⛶ 離開全螢幕":"⛶ 全螢幕";
+  b.setAttribute("aria-pressed",on?"true":"false");
+}
+$("#fullscreenBtn").addEventListener("click",()=>{
+  if(document.fullscreenElement){document.exitFullscreen().catch(()=>{});return}
+  const el=document.documentElement;
+  if(!el.requestFullscreen){
+    toast("此瀏覽器不支援全螢幕模式，請用瀏覽器選單放大顯示。");return;
+  }
+  el.requestFullscreen().catch(()=>{
+    toast("未能進入全螢幕模式，請再試一次或用瀏覽器選單放大顯示。");
+  });
+});
+document.addEventListener("fullscreenchange",syncFullscreenBtn);
 $("#modeSelect").addEventListener("change",e=>{state.settings.mode=e.target.value;save();render()});
 $("#themeSelect").addEventListener("change",e=>{state.settings.theme=e.target.value;save();render()});
 $("#intentionText").addEventListener("input",e=>{
