@@ -1,0 +1,2716 @@
+<!doctype html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<title>GoGoals 全年目標規劃</title>
+<meta name="description" content="GoGoals 全年目標規劃：一眼睇晒成年，平行推進每個目標。全年 Gantt 視圖、香港公眾假期與農曆日期、農曆紀念日、Sometime 暫存、AI 目標規劃（自備 API key）。資料只存喺你嘅瀏覽器，唔使登入。">
+<link rel="canonical" href="https://gogoals.net/">
+<meta name="theme-color" content="#0f766e">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="GoGoals">
+<meta property="og:title" content="GoGoals 全年目標規劃">
+<meta property="og:description" content="一眼睇晒成年，平行推進每個目標。全年規劃、農曆紀念日、AI 目標規劃，資料只存喺你嘅瀏覽器。">
+<meta property="og:url" content="https://gogoals.net/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="GoGoals 全年目標規劃">
+<meta name="twitter:description" content="一眼睇晒成年，平行推進每個目標。資料只存喺你嘅瀏覽器，唔使登入。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef2f5; --panel:#ffffff; --panel2:#f7f9fa; --ink:#17222b; --muted:#5c6b76;
+  --line:#d9e1e7; --accent:#0f766e; --accent-ink:#ffffff; --weekend:#edf1f4;
+  --holiday-bg:#fdeeee; --holiday-ink:#b42318; --today:#0f766e; --warn:#b45309;
+  --warn-bg:#fef3c7; --danger:#b42318; --shadow:0 10px 30px rgba(23,34,43,.14);
+  --cols:82px repeat(31,minmax(27px,1fr)) 122px;
+}
+[data-theme="paper"]{
+  --bg:#ece1cb; --panel:#fbf6ea; --panel2:#f4ecd9; --ink:#3a2f23; --muted:#7a6a55;
+  --line:#d8c9a8; --accent:#9a5b2e; --weekend:#f0e5cd; --holiday-bg:#f7e3d3;
+  --holiday-ink:#9c3418; --today:#9a5b2e; --shadow:0 10px 30px rgba(58,47,35,.18);
+}
+[data-theme="dark"]{
+  --bg:#10151c; --panel:#1a212b; --panel2:#141b24; --ink:#e8eef4; --muted:#9fb0bf;
+  --line:#2c3846; --accent:#2dd4bf; --accent-ink:#06231f; --weekend:#161e28;
+  --holiday-bg:#3a2229; --holiday-ink:#fda4af; --today:#2dd4bf; --warn-bg:#3a2f14;
+  --shadow:0 10px 30px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",system-ui,sans-serif;
+  font-size:15px;line-height:1.5;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:38px;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.wrap{max-width:1440px;margin:0 auto;padding:0 14px 40px}
+
+/* ---------- toolbar ---------- */
+.toolbar{position:sticky;top:0;z-index:40;background:var(--panel);
+  border-bottom:1px solid var(--line);box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.toolbar-in{max-width:1440px;margin:0 auto;padding:8px 14px;display:flex;flex-wrap:wrap;
+  gap:8px;align-items:center}
+.brand{display:flex;flex-direction:column;line-height:1.15;margin-right:4px}
+.brand b{font-size:19px;letter-spacing:.01em}
+.brand small{font-size:11px;color:var(--muted);letter-spacing:.14em}
+.year-nav{display:flex;align-items:center;gap:2px}
+.year-nav .yr{font-family:"Noto Serif TC",serif;font-weight:900;font-size:24px;min-width:118px;text-align:center}
+.year-nav .yr small{display:block;font-size:11px;font-family:"Noto Sans TC",sans-serif;font-weight:500;color:var(--muted);letter-spacing:.08em}
+.icon-btn{width:38px;height:38px;border:1px solid var(--line);background:var(--panel2);
+  border-radius:9px;font-size:17px;line-height:1;padding:0}
+.btn{border:1px solid var(--line);background:var(--panel2);border-radius:9px;
+  padding:7px 13px;font-weight:600}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.danger{color:var(--danger);border-color:var(--danger);background:transparent}
+.btn.small{min-height:34px;padding:4px 10px;font-size:13.5px}
+.tabs{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
+.tabs button{border:0;background:transparent;border-radius:7px;padding:5px 13px;min-height:34px;font-weight:600;color:var(--muted)}
+.tabs button[aria-selected="true"]{background:var(--panel);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.toolbar .spacer{flex:1}
+.toolbar label{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:5px}
+select,input[type="date"],input[type="text"],input[type="password"],input[type="url"],input[type="month"],input[type="number"],textarea{
+  border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 9px;min-height:38px}
+textarea{width:100%;resize:vertical}
+
+/* ---------- category bar ---------- */
+.catbar{display:flex;flex-wrap:wrap;gap:7px;align-items:center;padding:10px 0 4px}
+.catbar .lbl{font-weight:700;font-size:13.5px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:7px;border:1.5px solid var(--line);
+  background:var(--panel);border-radius:999px;padding:5px 12px 5px 8px;min-height:36px;font-weight:600;font-size:14px}
+.chip .sw{width:16px;height:16px;border-radius:5px;flex:none;border:1px solid rgba(0,0,0,.18)}
+.chip.off{opacity:.42;text-decoration:line-through}
+.chip .cnt{font-size:12px;color:var(--muted);font-weight:500}
+.hint{font-size:12.5px;color:var(--muted)}
+.banner{margin:10px 0 0;padding:10px 14px;border-radius:10px;background:var(--warn-bg);
+  border:1px solid var(--warn);color:var(--ink);font-size:14px}
+.banner[hidden]{display:none}
+.dayinfo{margin:10px 0 0;padding:10px 14px;border-radius:10px;background:var(--panel);
+  border:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.dayinfo[hidden]{display:none}
+.dayinfo b{font-size:16px}
+.dayinfo .tag{background:var(--holiday-bg);color:var(--holiday-ink);border-radius:6px;padding:1px 8px;font-weight:700;font-size:13px}
+
+/* ---------- calendar ---------- */
+.cal-scroll{overflow-x:auto;overflow-y:hidden;margin-top:12px;border:1px solid var(--line);
+  border-radius:14px;background:var(--panel);box-shadow:var(--shadow);
+  -webkit-overflow-scrolling:touch}
+.cal{min-width:1054px}
+.cal-head{display:grid;grid-template-columns:var(--cols);border-bottom:2px solid var(--line);
+  background:var(--panel2);position:sticky;top:0;z-index:6}
+.cal-head div{text-align:center;font-size:12px;color:var(--muted);padding:5px 0;font-weight:600;
+  border-left:1px solid var(--line)}
+.cal-head div:first-child{border-left:0}
+.cal-head .st-head{text-align:left;padding-left:9px}
+.month-row{display:grid;grid-template-columns:var(--cols);border-bottom:1px solid var(--line);
+  position:relative}
+.month-row:last-child{border-bottom:0}
+.month-lbl{grid-column:1;grid-row:1/-1;display:flex;flex-direction:column;justify-content:flex-start;
+  padding:7px 4px 4px 10px;background:var(--panel2);border-right:1px solid var(--line);
+  position:sticky;left:0;z-index:5}
+.month-lbl .m{font-family:"Noto Serif TC",serif;font-weight:900;font-size:18px;line-height:1.15;white-space:nowrap}
+.month-lbl .sub{font-size:11px;color:var(--muted);white-space:nowrap}
+.month-lbl button{margin-top:5px;min-height:32px;font-size:12.5px;padding:2px 6px;width:64px}
+.day{grid-row:1/-1;border-left:1px solid var(--line);padding:3px 2px 0;position:relative;
+  min-height:46px;user-select:none;-webkit-user-select:none;touch-action:pan-x pan-y}
+.day .dnum{font-size:13px;font-weight:700;line-height:1.1;display:flex;justify-content:space-between;align-items:center}
+.day .wday{font-size:10px;color:var(--muted);font-weight:500}
+.day .lunar{font-size:10px;color:var(--muted);line-height:1.25;white-space:nowrap;overflow:hidden}
+.day .fest{font-size:10px;color:var(--holiday-ink);font-weight:700;line-height:1.25;white-space:nowrap;overflow:hidden}
+.day.weekend{background:var(--weekend)}
+.day.holiday{background:var(--holiday-bg)}
+.day.holiday .dnum{color:var(--holiday-ink)}
+.day.today{box-shadow:inset 0 0 0 2px var(--today)}
+.day.today .dnum::after{content:"今";background:var(--today);color:var(--accent-ink);
+  font-size:10px;border-radius:4px;padding:0 4px;font-weight:900}
+.day.invalid{background:repeating-linear-gradient(45deg,transparent 0 6px,var(--line) 6px 7px);opacity:.55}
+.day.sel{background:color-mix(in srgb,var(--accent) 22%,transparent)}
+.day.overloaded::before{content:"";position:absolute;top:0;left:0;right:0;height:4px;background:var(--warn)}
+.sometime-cell{grid-row:1/-1;border-left:1.5px dashed var(--line);padding:5px 6px;
+  background:var(--panel2);display:flex;flex-direction:column;gap:4px;align-items:stretch}
+.st-item{text-align:left;border:1.5px dashed;border-radius:7px;background:var(--panel);
+  padding:3px 7px;font-size:12.5px;font-weight:600;min-height:30px;line-height:1.3;word-break:break-all;
+  width:100%;cursor:grab}
+.st-item:active{cursor:grabbing}
+.st-item.dragging{opacity:.45}
+.st-wrap{display:flex;flex-direction:column;gap:2px}
+.st-move-row{display:flex;gap:3px}
+.st-move-row button{flex:1;min-height:27px;padding:1px 2px;font-size:11px;font-weight:600;
+  white-space:nowrap;border:1px solid var(--line);border-radius:6px;background:var(--panel);
+  color:var(--muted)}
+.st-move-row button:hover{color:var(--accent);border-color:var(--accent)}
+.sometime-cell.drag-over{background:color-mix(in srgb,var(--accent) 18%,var(--panel));
+  box-shadow:inset 0 0 0 2.5px var(--accent)}
+.sometime-cell.drag-over .st-add{border-color:var(--accent);color:var(--accent)}
+.day.drag-over{box-shadow:inset 0 0 0 2.5px var(--accent)}
+.st-month-row{display:flex;gap:5px;margin-top:5px}
+.st-month-row input{flex:1;min-width:0;margin-top:0!important}
+.st-month-row button{flex:none;min-height:38px;padding:4px 9px;font-size:13px;font-weight:600;
+  border:1px solid var(--line);border-radius:8px;background:var(--panel2);white-space:nowrap}
+.st-month-row button:hover{border-color:var(--accent);color:var(--accent)}
+body.print-preview .st-move-row{display:none!important}
+.st-add{border:1.5px dashed var(--line);background:transparent;color:var(--muted);
+  border-radius:7px;min-height:30px;font-size:12.5px}
+.st-add:hover{color:var(--accent);border-color:var(--accent)}
+
+/* task bars */
+.bar{position:relative;z-index:3;margin:1.5px 1px;height:21px;border-radius:6px;
+  font-size:12px;font-weight:700;line-height:21px;padding:0 7px;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;cursor:grab;user-select:none;-webkit-user-select:none;
+  touch-action:none;border:1px solid rgba(0,0,0,.22);align-self:center}
+.bar:active{cursor:grabbing}
+.bar .loc{font-weight:500;opacity:.85}
+.bar.milestone{box-shadow:inset 0 0 0 2px rgba(255,255,255,.65)}
+.bar.dim{opacity:.18}
+.bar .handle{position:absolute;top:0;bottom:0;width:9px;cursor:ew-resize;z-index:4}
+.bar .handle.l{left:0}.bar .handle.r{right:0}
+.pat-stripes{background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.38) 0 4px,transparent 4px 9px)}
+.pat-diag{background-image:repeating-linear-gradient(135deg,rgba(0,0,0,.20) 0 3px,transparent 3px 9px)}
+.pat-dots{background-image:radial-gradient(rgba(255,255,255,.55) 1.6px,transparent 1.7px);background-size:8px 8px}
+.pat-cross{background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.30) 0 3px,transparent 3px 8px),repeating-linear-gradient(135deg,rgba(0,0,0,.16) 0 3px,transparent 3px 8px)}
+.pat-outline{background:transparent!important;color:var(--ink)!important;border-width:2px}
+
+.bar.lunar-bar{cursor:pointer;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.75)}
+.bar.lunar-reminder{border-style:dashed;box-shadow:none;font-weight:600;opacity:.92}
+.lunar-badge{display:inline-block;background:rgba(255,255,255,.30);border:1px solid rgba(255,255,255,.55);
+  border-radius:4px;padding:0 3px;margin-right:4px;font-size:10px;line-height:15px;vertical-align:1px;font-weight:900}
+.bar.lunar-reminder .lunar-badge{background:transparent;border-color:currentColor}
+.lunar-upcoming{margin-top:16px}
+.lunar-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.lunar-head h2{flex:1;margin:0}
+.upcoming-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:10px;margin:10px 0 4px}
+.upcoming-item{text-align:left;border:1px solid var(--line);background:var(--panel2);border-radius:11px;
+  padding:10px 13px;min-height:44px;line-height:1.45}
+.upcoming-item:hover{border-color:var(--accent)}
+.upcoming-item b{display:block;font-size:15px}
+.upcoming-item span{display:block;font-size:13px;color:var(--muted)}
+.upcoming-item .count{color:var(--accent);font-weight:800}
+.upcoming-item .adj,.lunar-all-row .adj{color:var(--warn);font-weight:700}
+.lunar-all-row{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;border-top:1px solid var(--line);
+  padding:8px 2px;font-size:14px}
+.lunar-all-row .g{flex:1;min-width:min(260px,100%)}
+.lunar-all-row .g span{color:var(--muted);font-size:13px;display:block}
+body.print-preview .lunar-upcoming{display:none!important}
+@media print{.lunar-upcoming{display:none!important}}
+
+/* zoom strip */
+.strip{position:relative;min-width:100%}
+.strip-head{display:grid;border-bottom:2px solid var(--line);background:var(--panel2)}
+.strip-head .day{min-height:52px;grid-row:auto}
+.strip-body{position:relative}
+.strip-cols{position:absolute;inset:0;display:grid}
+.strip-cols div{border-left:1px solid var(--line)}
+.strip-cols div.weekend{background:var(--weekend)}
+.strip-cols div.holiday{background:var(--holiday-bg)}
+.strip-cols div.today{box-shadow:inset 0 0 0 2px var(--today)}
+.strip .bar{position:absolute;height:23px;line-height:23px;font-size:12.5px;margin:0}
+.strip-title{padding:12px 14px 4px;font-family:"Noto Serif TC",serif;font-size:20px;font-weight:900}
+.strip-title span{font-family:"Noto Sans TC",sans-serif;font-size:13px;color:var(--muted);font-weight:500;margin-left:10px}
+
+/* 季度視圖：同全年一樣一個月一行（三行），格仔較大 */
+.cal.cal-quarter{--cols:104px repeat(31,minmax(32px,1fr)) 168px;min-width:1180px}
+.quarter-title{padding:14px 16px 6px;font-family:"Noto Serif TC",serif;font-size:23px;font-weight:900}
+.quarter-title span{font-family:"Noto Sans TC",sans-serif;font-size:13.5px;color:var(--muted);font-weight:500;margin-left:12px}
+.cal-quarter .cal-head div{font-size:13px;padding:7px 0}
+.cal-quarter .month-lbl{padding:11px 6px 6px 13px}
+.cal-quarter .month-lbl .m{font-size:23px}
+.cal-quarter .month-lbl .sub{font-size:12px}
+.cal-quarter .month-lbl button{width:70px;min-height:34px;font-size:13px}
+.cal-quarter .day{min-height:58px;padding:5px 3px 0}
+.cal-quarter .day .dnum{font-size:15.5px}
+.cal-quarter .day .wday{font-size:11.5px}
+.cal-quarter .day .lunar,.cal-quarter .day .fest{font-size:11.5px}
+.cal-quarter .bar{height:26px;line-height:26px;font-size:13.5px;border-radius:7px;padding:0 9px}
+.cal-quarter .sometime-cell{padding:7px 8px;gap:6px}
+.cal-quarter .st-item{font-size:13.5px;min-height:35px;padding:5px 9px}
+.cal-quarter .st-move-row button{min-height:30px;font-size:12px}
+.cal-quarter .st-add{min-height:35px;font-size:13.5px}
+
+/* ---------- panels ---------- */
+.panels{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:14px;margin-top:16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:var(--shadow)}
+.panel h2{margin:0 0 4px;font-size:17px;font-family:"Noto Serif TC",serif}
+.panel .sub{color:var(--muted);font-size:13px;margin:0 0 12px}
+.panel label.f{display:block;font-weight:700;font-size:13.5px;margin:12px 0 5px}
+.stat-row{display:flex;align-items:center;gap:9px;margin:7px 0;font-size:14px}
+.stat-row .sw{width:15px;height:15px;border-radius:4px;flex:none;border:1px solid rgba(0,0,0,.18)}
+.stat-row .track{flex:1;height:10px;background:var(--panel2);border-radius:99px;overflow:hidden}
+.stat-row .fill{height:100%;border-radius:99px}
+.stat-big{display:flex;gap:10px;margin:12px 0}
+.stat-big div{flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+.stat-big b{display:block;font-size:19px;line-height:1.25}
+.stat-big span{font-size:12px;color:var(--muted)}
+.warn-list{margin:8px 0 0;padding-left:19px;font-size:13.5px;color:var(--warn)}
+.btn-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.goal-row{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;
+  padding:8px 11px;margin:8px 0;background:var(--panel2)}
+.goal-row .g{flex:1;min-width:0}
+.goal-row b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.goal-row span{font-size:12.5px;color:var(--muted)}
+footer{margin-top:22px;color:var(--muted);font-size:13px}
+footer a{color:var(--accent)}
+
+/* ---------- dialogs ---------- */
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);
+  padding:0;max-width:min(680px,94vw);width:680px;box-shadow:var(--shadow)}
+dialog::backdrop{background:rgba(10,16,22,.5)}
+.dlg-in{padding:20px 22px;max-height:88vh;overflow-y:auto}
+.dlg-in h2{margin:0 0 4px;font-family:"Noto Serif TC",serif;font-size:21px}
+.dlg-in .sub{color:var(--muted);font-size:13.5px;margin:0 0 14px}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:11px 14px}
+.fgrid .full{grid-column:1/-1}
+.fgrid label{display:block;font-weight:700;font-size:13.5px}
+.fgrid label input,.fgrid label select,.fgrid label textarea{margin-top:5px;width:100%;font-weight:400}
+.check{display:flex!important;align-items:center;gap:9px;font-weight:600!important;padding:9px 0}
+.check input{width:20px!important;height:20px;flex:none;margin:0!important}
+.dlg-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;align-items:center}
+.dlg-actions .spacer{flex:1}
+.err{color:var(--danger);font-weight:600;font-size:14px;min-height:1.4em}
+.note{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 13px;font-size:13.5px}
+.cat-edit-row{display:grid;grid-template-columns:1fr 52px 118px auto;gap:8px;align-items:center;margin:8px 0}
+.cat-edit-row input[type="color"]{width:52px;height:40px;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.ai-task-row{display:grid;grid-template-columns:30px 1fr 132px 132px 36px;gap:7px;align-items:center;margin:6px 0}
+.ai-task-row input[type="checkbox"]{width:20px;height:20px}
+.ai-task-row .ms{font-size:11px;color:var(--accent);font-weight:900}
+.badge{display:inline-block;border-radius:999px;padding:2px 11px;font-weight:800;font-size:13px;
+  background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn)}
+.badge.ok{background:color-mix(in srgb,var(--accent) 15%,transparent);color:var(--accent);border-color:var(--accent)}
+#toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  background:var(--ink);color:var(--bg);padding:11px 19px;border-radius:11px;font-weight:700;
+  opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:92vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%)}
+#printBar{display:none}
+body.print-preview .toolbar,body.print-preview .catbar,body.print-preview .panels,
+body.print-preview footer,body.print-preview .dayinfo,body.print-preview .banner{display:none!important}
+body.print-preview{background:#fff}
+body.print-preview #printBar{display:flex;gap:10px;align-items:center;padding:12px 0}
+body.print-bw .cal{filter:grayscale(1)}
+@media (max-width:1020px){.panels{grid-template-columns:1fr 1fr}}
+@media (max-width:680px){
+  .panels{grid-template-columns:1fr}
+  .fgrid{grid-template-columns:1fr}
+  .year-nav .yr{font-size:20px;min-width:96px}
+  .ai-task-row{grid-template-columns:28px 1fr 36px}
+  .ai-task-row input[type="date"]{grid-column:2}
+  .cat-edit-row{grid-template-columns:1fr 48px auto}
+  .cat-edit-row select{grid-column:1/-1}
+  .wrap{padding:0 8px 34px}
+  .toolbar-in{padding:8px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+/* ---------- print ---------- */
+@media print{
+  body{background:#fff!important;color:#000;padding:0}
+  .toolbar,.catbar,.panels,footer,.dayinfo,.banner,#toast,#printBar,.st-add,.st-move-row,
+  .month-lbl button,.no-print{display:none!important}
+  .wrap{max-width:none;padding:0}
+  .cal-scroll{overflow:visible;border:0;box-shadow:none;border-radius:0;margin:0}
+  .cal{min-width:0}
+  :root{--panel:#fff;--panel2:#fff;--ink:#000;--muted:#444;--line:#bbb;
+    --weekend:#eee;--holiday-bg:#f3d9d9;--holiday-ink:#900;--cols:44px repeat(31,1fr) 84px}
+  .month-lbl .m{font-size:14px}
+  .day{min-height:34px;padding:1px}
+  .day .dnum{font-size:10px}.day .lunar,.day .fest,.day .wday{font-size:7.5px}
+  .bar{height:15px;line-height:15px;font-size:9px;padding:0 4px;
+    -webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .day,.month-lbl,.cal-head,.sometime-cell{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .st-item{font-size:9px;min-height:0;padding:1px 4px}
+  .cal.cal-quarter{--cols:44px repeat(31,1fr) 84px;min-width:0}
+  .cal-quarter .month-lbl .m{font-size:14px}
+  .cal-quarter .day{min-height:34px;padding:1px}
+  .cal-quarter .day .dnum{font-size:10px}
+  .cal-quarter .day .lunar,.cal-quarter .day .fest,.cal-quarter .day .wday{font-size:7.5px}
+  .cal-quarter .bar{height:15px;line-height:15px;font-size:9px;padding:0 4px}
+  .cal-quarter .st-item{font-size:9px;min-height:0;padding:1px 4px}
+  .quarter-title{font-size:16px;padding:6px 2px}
+  body.print-bw .cal{filter:grayscale(1)}
+}
+</style>
+<style id="pageStyle">@page{size:A4 landscape;margin:8mm}</style>
+</head>
+<body>
+<h1 class="sr-only">GoGoals 全年目標規劃</h1>
+
+<header class="toolbar">
+  <div class="toolbar-in">
+    <div class="brand" aria-hidden="true"><b>GoGoals</b><small>全年目標規劃</small></div>
+    <div class="year-nav">
+      <button class="icon-btn" id="prevBtn" aria-label="上一個時段">‹</button>
+      <div class="yr"><span id="yearLabel">2027</span><small id="periodLabel">全年一覽</small></div>
+      <button class="icon-btn" id="nextBtn" aria-label="下一個時段">›</button>
+    </div>
+    <button class="btn small" id="todayBtn">回到今日</button>
+    <nav class="tabs" role="tablist" aria-label="視圖">
+      <button role="tab" data-view="year" aria-selected="true">全年</button>
+      <button role="tab" data-view="quarter" aria-selected="false">季度</button>
+      <button role="tab" data-view="month" aria-selected="false">月份</button>
+      <button role="tab" data-view="week" aria-selected="false">週</button>
+    </nav>
+    <div class="spacer"></div>
+    <label>顯示
+      <select id="modeSelect" aria-label="顯示模式">
+        <option value="normal">一般</option>
+        <option value="focus">專注</option>
+        <option value="location">地點</option>
+      </select>
+    </label>
+    <label>主題
+      <select id="themeSelect" aria-label="主題">
+        <option value="fresh">清爽</option>
+        <option value="paper">柔和紙感</option>
+        <option value="dark">深色</option>
+      </select>
+    </label>
+    <button class="btn" id="printBtn">列印</button>
+    <button class="btn" id="aiBtn">✦ AI 目標規劃</button>
+    <button class="btn" id="addLunarBtn">農 新增農曆紀念日</button>
+    <button class="btn primary" id="addBtn">＋ 新增事項</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div id="printBar">
+    <b>列印預覽</b><span class="hint">版面已切換為白底並套用列印設定；請用瀏覽器的列印功能（Ctrl／Cmd＋P，或分享選單的列印）輸出。</span>
+    <button class="btn small" id="printExitBtn">離開預覽</button>
+  </div>
+
+  <div class="banner" id="storageBanner" hidden></div>
+
+  <div class="catbar" id="catBar" aria-label="分類篩選"></div>
+  <p class="hint" style="margin:2px 0 0">拖拉日期範圍新增事項；拖拉事項改期，拉兩端改長短，按住 Alt／Option 拖拉複製。觸控裝置可先撳開始日期，再撳結束日期。撳分類開關顯示，按住 Ctrl／Cmd 撳只顯示該類。季度視圖同全年一樣一個月一行。Sometime 事項可拖去另一個月份的暫存格搬月（空月份格也可以），或用事項下的「上月／下月／搬移…」按鈕跨月、跨年搬移，搬移後仍未定日期；拖到日期上則指定該日加入日曆。「農」標記是農曆紀念日，每年自動換算西曆日期，撳標記可查看詳情與編輯（不能拖拉改期）。</p>
+
+  <div class="dayinfo" id="dayInfo" hidden></div>
+
+  <div class="cal-scroll" id="calScroll">
+    <div class="cal" id="calendar"></div>
+  </div>
+
+  <section class="panel lunar-upcoming" aria-labelledby="lunarPanelTitle">
+    <div class="lunar-head">
+      <h2 id="lunarPanelTitle">農曆紀念日</h2>
+      <button class="btn small" id="addLunarBtn2">農 新增農曆紀念日</button>
+    </div>
+    <p class="sub">記住以農曆記錄的日子（例如農曆生日），系統每年自動換算成西曆日期顯示在日曆上，不用每年人手查。</p>
+    <b>即將到來（未來 90 日）</b>
+    <div id="lunarUpcoming"></div>
+    <b style="display:block;margin-top:14px">全部農曆紀念日</b>
+    <div id="lunarAll"></div>
+  </section>
+
+  <section class="panels">
+    <div class="panel">
+      <h2 id="intentionTitle">全年意向與回顧</h2>
+      <p class="sub">年初寫下意向，年中、年尾回來回顧。內容按年份保存於本機。</p>
+      <label class="f" for="intentionText">今年意向（Intentions）</label>
+      <textarea id="intentionText" rows="4" placeholder="例如：今年想完成第一場馬拉松、陪家人去一次長旅行、工作上專注一個大項目……"></textarea>
+      <label class="f" for="reflectionText">年度回顧（Reflection）</label>
+      <textarea id="reflectionText" rows="4" placeholder="這一年發生了甚麼？甚麼值得保留，甚麼要放下？"></textarea>
+    </div>
+
+    <div class="panel">
+      <h2>統計與負荷</h2>
+      <p class="sub" id="statsSub">按目前顯示年份計算（重複事項會展開計算）。</p>
+      <div id="statsBox"></div>
+      <div id="loadBox"></div>
+      <h2 style="margin-top:18px">AI 目標</h2>
+      <p class="sub">由 AI 或本機範本加入的計劃會在這裡分組，可重新規劃或整組刪除。</p>
+      <div id="goalsBox"></div>
+    </div>
+
+    <div class="panel" id="dataPanel">
+      <h2>資料與私隱</h2>
+      <p class="sub">所有事項、農曆紀念日、分類與設定只儲存在你這部裝置的瀏覽器（localStorage），不經任何伺服器、不用登入。換裝置或清除瀏覽器資料後，資料將會消失，請定期匯出 JSON 備份。</p>
+      <div class="btn-row">
+        <button class="btn" id="exportBtn">匯出 JSON</button>
+        <button class="btn" id="importBtn">匯入 JSON</button>
+        <input type="file" id="importFile" accept="application/json,.json" class="sr-only" aria-label="選擇要匯入的 JSON 檔案">
+        <button class="btn" id="demoBtn">載入示範事項</button>
+        <button class="btn danger" id="clearBtn">清除所有本地資料</button>
+        <button class="btn" id="privacyBtn">私隱與使用條款</button>
+      </div>
+      <p class="hint" id="storageNote" style="margin-top:12px"></p>
+    </div>
+  </section>
+
+  <footer>
+    香港公眾假期：2026、2027 年按香港政府一站通公布日期（<a href="https://www.gov.hk/tc/about/abouthk/holiday/2027.htm" target="_blank" rel="noopener">gov.hk</a>）；2028 年為按曆法推算的預計日期，政府刊憲後可能調整。農曆日期按中國農曆曆表計算，農曆紀念日每年按同一曆表自動換算為西曆日期。每週由星期日開始。<br>
+    <b>GoGoals 全年目標規劃</b> · <a href="https://gogoals.net/">gogoals.net</a> ·
+    <a href="https://github.com/aitomlee/gogoals" target="_blank" rel="noopener">GitHub 原始碼（MIT）</a> ·
+    <button type="button" id="privacyBtn2" style="border:0;background:none;padding:0;min-height:0;color:var(--accent);text-decoration:underline;cursor:pointer;font:inherit">私隱與使用條款</button>
+  </footer>
+</div>
+
+<!-- 私隱與使用條款 -->
+<dialog id="privacyDialog" aria-labelledby="privacyHeading">
+  <div class="dlg-in">
+    <h2 id="privacyHeading">私隱與使用條款</h2>
+    <p class="sub">GoGoals 全年目標規劃（gogoals.net）</p>
+    <h3>資料儲存</h3>
+    <p>你嘅事項、農曆紀念日、分類、意向、回顧與設定，只會儲存在你自己裝置嘅瀏覽器（localStorage）。GoGoals 冇帳戶、冇後端伺服器、冇雲端同步，亦冇加入任何分析或追蹤工具；我哋唔會收到、亦睇唔到你嘅資料。</p>
+    <p>正因如此：換裝置、換瀏覽器，或者清除瀏覽器資料，資料就會消失，無法復原。請定期用「匯出 JSON」備份，並妥善保存備份檔案。</p>
+    <h3>AI 功能與 API key</h3>
+    <p>AI 目標規劃係「自備 key」（bring your own key）：你自行提供 OpenAI、OpenRouter、Gemini 或自訂 OpenAI-compatible 服務嘅 API key。預設情況下 key 只存喺今次瀏覽器 session（sessionStorage），關閉分頁後即消失；只有你主動勾選「記住」先會存入本機 localStorage。</p>
+    <p>使用 AI 功能時，你輸入嘅目標內容與 key 只會直接傳送去你揀選嘅 AI 服務商，唔經 GoGoals 任何伺服器（本網站冇伺服器接收呢啲資料）。該服務商如何處理你嘅資料，受其自身私隱政策約束，請自行查閱。請勿喺共用裝置上勾選「記住 key」。</p>
+    <h3>AI 內容僅供參考</h3>
+    <p>AI 生成嘅計劃（以及無 key 時嘅本機範本）只供參考，唔構成醫療、運動訓練、財務或其他專業意見。執行前請按自身情況判斷；涉及健康或高強度訓練嘅計劃，建議先諮詢專業人士。</p>
+    <h3>假期與農曆資料</h3>
+    <p>香港公眾假期與農曆日期按公開曆表預載，2028 年假期為預計日期，政府公布後可能調整。重要日子請再自行核實。</p>
+    <h3>授權與免責</h3>
+    <p>GoGoals 為開源軟件，按 MIT 授權條款提供（見 GitHub repo 嘅 LICENSE）。軟件按「現況」提供，不附任何明示或默示保證；因使用本軟件或資料遺失而引致嘅任何損失，作者概不負責。使用本網站即表示你接受以上條款。</p>
+    <div class="dlg-actions">
+      <div class="spacer"></div>
+      <button type="button" class="btn primary" id="privacyClose">明白，關閉</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- 事項編輯 -->
+<dialog id="eventDialog" aria-labelledby="evHeading">
+  <form method="dialog" class="dlg-in" id="eventForm">
+    <h2 id="evHeading">新增事項</h2>
+    <p class="sub" id="evGoalNote"></p>
+    <div class="fgrid">
+      <label class="full">標題<input type="text" id="evTitle" maxlength="120" required placeholder="例如：日本旅行、產品推出、長課訓練"></label>
+      <label>開始日期<input type="date" id="evStart" required></label>
+      <label>結束日期<input type="date" id="evEnd" required></label>
+      <label>分類<select id="evCat"></select></label>
+      <label>地點<input type="text" id="evLoc" maxlength="60" placeholder="可留空"></label>
+      <label>重複
+        <select id="evRecur">
+          <option value="none">不重複</option>
+          <option value="weekly">每週</option>
+          <option value="biweekly">隔週</option>
+          <option value="monthly">每月（同日）</option>
+        </select>
+      </label>
+      <label>重複至<input type="date" id="evUntil"></label>
+      <label class="check"><input type="checkbox" id="evFocus">重點事項（專注模式突顯）</label>
+      <label class="check"><input type="checkbox" id="evPrivate">私人事項（列印時隱藏）</label>
+      <label class="full">計劃（Plan）<textarea id="evPlan" rows="3" placeholder="想怎樣進行？有甚麼要準備？"></textarea></label>
+      <label class="full">回顧（Reflection）<textarea id="evRefl" rows="3" placeholder="完成後記錄感受與得著。"></textarea></label>
+    </div>
+    <p class="err" id="evErr"></p>
+    <div class="dlg-actions">
+      <button type="button" class="btn danger" id="evDelete">刪除</button>
+      <button type="button" class="btn" id="evDuplicate">複製一份</button>
+      <button type="button" class="btn" id="evSometime">移至 Sometime</button>
+      <div class="spacer"></div>
+      <button type="button" class="btn" id="evCancel">取消</button>
+      <button type="submit" class="btn primary" id="evSave">儲存</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- 農曆紀念日編輯 -->
+<dialog id="lunarDialog" aria-labelledby="luHeading">
+  <form method="dialog" class="dlg-in" id="lunarForm">
+    <h2 id="luHeading">新增農曆紀念日</h2>
+    <p class="sub">以農曆月／日記錄，每年自動換算成該年的西曆日期。閏月與農曆三十的邊界情況可預先選好處理方式，調整時會在日曆上標明。</p>
+    <div class="note" id="luDetail" hidden style="margin-bottom:12px"></div>
+    <div class="fgrid">
+      <label class="full">名稱<input type="text" id="luTitle" maxlength="120" required placeholder="例如：媽媽農曆生日"></label>
+      <label>類型
+        <select id="luType">
+          <option value="birthday">生日</option>
+          <option value="memorial">忌日</option>
+          <option value="festival">節日</option>
+          <option value="other">其他</option>
+        </select>
+      </label>
+      <label>分類<select id="luCat"></select></label>
+      <label>農曆月份<select id="luMonth"></select></label>
+      <label>農曆日子<select id="luDay"></select></label>
+      <label class="check"><input type="checkbox" id="luLeap">閏月（例如閏六月）</label>
+      <label>沒有閏月的年份
+        <select id="luLeapFallback">
+          <option value="regular">用同名正月</option>
+          <option value="next">用下一個月</option>
+          <option value="skip">該年不顯示</option>
+        </select>
+      </label>
+      <label>農曆三十遇上小月（只有廿九日）時
+        <select id="luDay30Fallback">
+          <option value="prev">改用廿九日</option>
+          <option value="next1">改用下月初一</option>
+        </select>
+      </label>
+      <label>起始年份（農曆年，可選填）
+        <input type="number" id="luStartYear" min="1900" max="2100" step="1" placeholder="例如出生農曆年 1968">
+      </label>
+      <label>提前提示（在日曆顯示淡色標記）
+        <select id="luRemind">
+          <option value="0">不提前提示</option>
+          <option value="1">提前 1 日</option>
+          <option value="3">提前 3 日</option>
+          <option value="7">提前 7 日</option>
+          <option value="14">提前 14 日</option>
+          <option value="30">提前 30 日</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" id="luPrivate">私人（列印時隱藏）</label>
+      <label class="full">由西曆日期反查農曆（可選填）
+        <input type="date" id="luSolarLookup">
+      </label>
+      <p class="hint full" id="luLookupNote" style="margin:0">不知道農曆日期？揀一個西曆日期（例如出生當日），系統會自動填入對應的農曆月／日／閏月；生日與忌日亦會填入起始農曆年（可自行清除）。</p>
+      <label class="full">備註／計劃（Plan）<textarea id="luNote" rows="3" placeholder="例如：訂蛋糕、買禮物、拜祭安排……"></textarea></label>
+    </div>
+    <div class="note" id="luPreview" style="margin-top:14px" aria-live="polite"></div>
+    <p class="err" id="luErr"></p>
+    <div class="dlg-actions">
+      <button type="button" class="btn danger" id="luDelete">刪除</button>
+      <div class="spacer"></div>
+      <button type="button" class="btn" id="luCancel">取消</button>
+      <button type="submit" class="btn primary" id="luSave">儲存</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Sometime 編輯 -->
+<dialog id="sometimeDialog" aria-labelledby="stHeading">
+  <form method="dialog" class="dlg-in" id="sometimeForm">
+    <h2 id="stHeading">Sometime 暫存事項</h2>
+    <p class="sub">知道在哪個月做、未定日期的計劃，先放在這裡，之後再指定日期。改月份即是搬去該月（可跨年），儲存後即刻在新月份顯示，仍保持未定日期。</p>
+    <div class="fgrid">
+      <label class="full">標題<input type="text" id="stTitle" maxlength="120" required></label>
+      <label>月份<span class="st-month-row">
+        <button type="button" id="stPrevMonth" aria-label="搬去上一個月">‹ 上月</button>
+        <input type="month" id="stMonth" required aria-label="月份">
+        <button type="button" id="stNextMonth" aria-label="搬去下一個月">下月 ›</button>
+      </span></label>
+      <label>分類<select id="stCat"></select></label>
+      <label class="full">計劃（Plan）<textarea id="stPlan" rows="3"></textarea></label>
+      <label class="full">回顧（Reflection）<textarea id="stRefl" rows="2"></textarea></label>
+      <label class="check"><input type="checkbox" id="stPrivate">私人事項（列印時隱藏）</label>
+      <label>指定日期（轉入日曆）<input type="date" id="stDate"></label>
+    </div>
+    <p class="err" id="stErr"></p>
+    <div class="dlg-actions">
+      <button type="button" class="btn danger" id="stDelete">刪除</button>
+      <div class="spacer"></div>
+      <button type="button" class="btn" id="stCancel">取消</button>
+      <button type="button" class="btn" id="stAssign">指定日期並加入日曆</button>
+      <button type="submit" class="btn primary">儲存</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Sometime 搬去其他月份 -->
+<dialog id="stMoveDialog" aria-labelledby="stMoveHeading">
+  <form method="dialog" class="dlg-in" id="stMoveForm">
+    <h2 id="stMoveHeading">搬去其他月份</h2>
+    <p class="sub" id="stMoveSub"></p>
+    <div class="fgrid">
+      <label>年份<input type="number" id="stMoveYear" min="1900" max="2200" step="1" required></label>
+      <label>月份<select id="stMoveMonthSel"></select></label>
+    </div>
+    <div class="btn-row">
+      <button type="button" class="btn small" id="stMovePrev">‹ 上一個月</button>
+      <button type="button" class="btn small" id="stMoveNext">下一個月 ›</button>
+    </div>
+    <p class="hint" style="margin-top:10px">可以跨年搬移（例如由 2027 年十二月搬去 2028 年一月）。搬移後仍是未定日期的 Sometime 事項，不會自動指定日期；名稱、分類、計劃、回顧與私人標記全部保留。</p>
+    <p class="err" id="stMoveErr"></p>
+    <div class="dlg-actions">
+      <div class="spacer"></div>
+      <button type="button" class="btn" id="stMoveCancel">取消</button>
+      <button type="submit" class="btn primary">確認搬移</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- 分類管理 -->
+<dialog id="catDialog" aria-labelledby="catHeading">
+  <div class="dlg-in">
+    <h2 id="catHeading">管理分類</h2>
+    <p class="sub">分類同時用顏色與圖案分辨，不只靠顏色。刪除分類後，其事項會移至第一個分類。</p>
+    <div id="catList"></div>
+    <h3 style="margin:18px 0 6px">新增分類</h3>
+    <div class="cat-edit-row">
+      <input type="text" id="newCatName" maxlength="20" placeholder="分類名稱" aria-label="新分類名稱">
+      <input type="color" id="newCatColor" value="#0f766e" aria-label="新分類顏色">
+      <select id="newCatPattern" aria-label="新分類圖案"></select>
+      <button class="btn primary" id="addCatConfirm">新增</button>
+    </div>
+    <p class="err" id="catErr"></p>
+    <div class="dlg-actions"><div class="spacer"></div>
+      <button class="btn primary" id="catClose">完成</button></div>
+  </div>
+</dialog>
+
+<!-- 列印 -->
+<dialog id="printDialog" aria-labelledby="prHeading">
+  <div class="dlg-in">
+    <h2 id="prHeading">列印全年表</h2>
+    <p class="sub">列印永遠使用白底。私人事項與私人農曆紀念日不會列印。</p>
+    <div class="fgrid">
+      <label>紙張
+        <select id="prPaper"><option value="A4">A4（橫向）</option><option value="Letter">Letter（橫向）</option></select>
+      </label>
+      <label>顏色
+        <select id="prColor"><option value="color">彩色</option><option value="bw">黑白</option></select>
+      </label>
+      <label class="check full"><input type="checkbox" id="prBlank">列印空白全年表（不顯示事項）</label>
+    </div>
+    <p style="font-weight:700;margin:14px 0 4px">包含分類</p>
+    <div id="prCats"></div>
+    <div class="dlg-actions">
+      <div class="spacer"></div>
+      <button class="btn" id="prCancel">取消</button>
+      <button class="btn primary" id="prPreview">預覽列印版面</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- 確認 / 選擇 -->
+<dialog id="confirmDialog"><div class="dlg-in">
+  <h2>請確認</h2><p id="confirmMsg"></p>
+  <div class="dlg-actions"><div class="spacer"></div>
+    <button class="btn" id="confirmNo">取消</button>
+    <button class="btn danger" id="confirmYes">確定</button></div>
+</div></dialog>
+
+<dialog id="choiceDialog"><div class="dlg-in">
+  <h2>重複事項</h2><p id="choiceMsg"></p>
+  <div class="dlg-actions">
+    <button class="btn" id="choiceCancel">取消</button><div class="spacer"></div>
+    <button class="btn" id="choiceOnce">只改今次</button>
+    <button class="btn primary" id="choiceSeries">改整個系列</button></div>
+</div></dialog>
+
+<!-- AI 目標規劃 -->
+<dialog id="aiDialog" aria-labelledby="aiHeading" style="width:820px;max-width:96vw">
+  <div class="dlg-in">
+    <h2 id="aiHeading">AI 目標規劃</h2>
+    <p class="sub">用你自己的 API key，請 AI 按你的經驗與時間生成分階段計劃。所有任務會先預覽，你確認後才加入日曆。</p>
+
+    <div class="note">
+      <b>API 設定（自備 key）</b>
+      <div class="fgrid" style="margin-top:10px">
+        <label>服務商
+          <select id="aiProvider">
+            <option value="openai">OpenAI</option>
+            <option value="openrouter">OpenRouter</option>
+            <option value="gemini">Google Gemini</option>
+            <option value="custom">自訂（OpenAI-compatible）</option>
+          </select>
+        </label>
+        <label>模型名稱<input type="text" id="aiModel" placeholder="例如 gpt-4o-mini"></label>
+        <label class="full" id="aiEndpointWrap" hidden>Endpoint 網址（chat completions）
+          <input type="url" id="aiEndpoint" placeholder="https://example.com/v1/chat/completions"></label>
+        <label class="full">API key<input type="password" id="aiKey" autocomplete="off" placeholder="貼上你的 API key（不會顯示）"></label>
+        <label class="check"><input type="checkbox" id="aiRemember">記住 key 在本機（預設只保留今次使用）</label>
+        <div style="display:flex;align-items:center;gap:10px">
+          <button class="btn small" id="aiClearKey" type="button">清除 key</button>
+          <span class="hint" id="aiKeyState"></span>
+        </div>
+      </div>
+      <p class="hint" style="margin:8px 0 0">私隱說明：key 只會傳送到你選擇的服務商 endpoint，用作呼叫模型；不會傳到其他地方，也不會包含在匯出檔案中。目標資料只會在你按下「生成計劃」時傳給該服務商。</p>
+    </div>
+
+    <h3 style="margin:20px 0 8px">目標資料</h3>
+    <div class="fgrid">
+      <label>目標名稱<input type="text" id="goalName" maxlength="60" placeholder="例如：2027 香港馬拉松"></label>
+      <label>目標類型
+        <select id="goalType">
+          <option value="marathon">馬拉松／跑步</option>
+          <option value="exam">考試</option>
+          <option value="language">學語言</option>
+          <option value="book">寫書／創作</option>
+          <option value="product">產品推出</option>
+          <option value="custom">其他自訂目標</option>
+        </select>
+      </label>
+      <label>開始日期<input type="date" id="goalStart"></label>
+      <label>目標日期<input type="date" id="goalTarget"></label>
+      <label>現時經驗程度
+        <select id="goalExp">
+          <option value="beginner">初學者／接近零基礎</option>
+          <option value="some">有少量經驗</option>
+          <option value="intermediate" selected>中等經驗</option>
+          <option value="advanced">經驗豐富</option>
+        </select>
+      </label>
+      <label>每週可用日數<input type="number" id="goalDays" min="1" max="7" value="4"></label>
+      <label class="full">現況基線<textarea id="goalBase" rows="2" placeholder="例如：每週跑約 25 公里，最長一次跑過 14 公里；或目前程度、已完成進度等。"></textarea></label>
+      <label>每次可用時間<input type="text" id="goalTime" maxlength="40" placeholder="例如：平日 45 分鐘，週末 2 小時"></label>
+      <label>限制<textarea id="goalLimits" rows="2" placeholder="例如：膝蓋舊傷、某段時間要旅行、不想在星期一訓練……"></textarea></label>
+      <label class="check full"><input type="checkbox" id="goalInclude">將現有事項納入考慮</label>
+    </div>
+    <p class="hint" id="aiDisclosure"></p>
+
+    <h3 style="margin:20px 0 8px">重新規劃已有目標</h3>
+    <div class="fgrid">
+      <label>選擇目標<select id="replanGoal"></select></label>
+      <label>最新情況<input type="text" id="replanNote" maxlength="300" placeholder="例如：上兩週因病錯過訓練，現已康復"></label>
+    </div>
+
+    <p class="err" id="aiStatus" role="status"></p>
+    <div class="dlg-actions">
+      <button class="btn" id="aiTemplate" type="button">用本機範本預覽（不需 key）</button>
+      <button class="btn" id="aiReplanBtn" type="button">AI 重新規劃</button>
+      <div class="spacer"></div>
+      <button class="btn" id="aiClose" type="button">關閉</button>
+      <button class="btn primary" id="aiGenerate" type="button">生成計劃</button>
+    </div>
+
+    <section id="aiPreview" hidden>
+      <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
+      <h3 style="margin:0 0 8px">計劃預覽 <span class="badge ok" id="aiFeasibility"></span></h3>
+      <p id="aiSummary" style="margin:0 0 8px"></p>
+      <ul class="warn-list" id="aiWarnings"></ul>
+      <div id="aiPhases" style="margin:10px 0"></div>
+      <label style="font-weight:700;font-size:13.5px">加入日曆時使用的分類
+        <select id="aiPreviewCat" style="margin-left:8px"></select></label>
+      <div id="aiModeWrap" hidden style="margin:10px 0">
+        <label class="check"><input type="radio" name="aiMode" value="replace" checked>取代未來未完成的舊任務</label>
+        <label class="check"><input type="radio" name="aiMode" value="add">只新增，不刪除舊任務</label>
+      </div>
+      <p class="hint">逐項檢查：可取消勾選、修改標題與日期，或刪除個別任務。未確認前不會寫入日曆。</p>
+      <div id="aiTasks"></div>
+      <p class="err" id="aiPreviewErr"></p>
+      <div class="dlg-actions">
+        <div class="spacer"></div>
+        <button class="btn" id="aiCancelPreview" type="button">放棄預覽</button>
+        <button class="btn primary" id="aiConfirmAdd" type="button">確認加入日曆</button>
+      </div>
+    </section>
+  </div>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+"use strict";
+/* ================= 基本工具 ================= */
+const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+const DAY=86400000;
+function pad(n){return String(n).padStart(2,"0")}
+function fmt(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+function parse(s){const[a,b,c]=String(s).split("-").map(Number);return new Date(a,b-1,c)}
+function isDateStr(s){return /^\d{4}-\d{2}-\d{2}$/.test(s||"")&&!isNaN(parse(s))&&fmt(parse(s))===s}
+function addDays(s,n){const d=parse(s);d.setDate(d.getDate()+n);return fmt(d)}
+function diffDays(a,b){return Math.round((parse(b)-parse(a))/DAY)}
+function todayStr(){return fmt(new Date())}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,9)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function clampStr(s,n){return String(s==null?"":s).slice(0,n)}
+const WD=["日","一","二","三","四","五","六"];
+const MONTHS=["一月","二月","三月","四月","五月","六月","七月","八月","九月","十月","十一月","十二月"];
+function dateLabel(s){const d=parse(s);return d.getFullYear()+"年"+(d.getMonth()+1)+"月"+d.getDate()+"日（星期"+WD[d.getDay()]+"）"}
+let toastTimer=null;
+function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),3200)}
+
+/* ================= 香港公眾假期 =================
+   2026、2027：政府一站通公布日期；2028：按曆法推算的預計日期。 */
+const HOLIDAYS={
+2026:[["01-01","一月一日"],["02-17","農曆年初一"],["02-18","農曆年初二"],["02-19","農曆年初三"],
+["04-03","耶穌受難節"],["04-04","耶穌受難節翌日"],["04-06","清明節翌日"],["04-07","復活節星期一翌日"],
+["05-01","勞動節"],["05-25","佛誕翌日"],["06-19","端午節"],["07-01","香港特別行政區成立紀念日"],
+["09-26","中秋節翌日"],["10-01","國慶日"],["10-19","重陽節翌日"],["12-25","聖誕節"],["12-26","聖誕節後第一個周日"]],
+2027:[["01-01","一月一日"],["02-06","農曆年初一"],["02-08","農曆年初三"],["02-09","農曆年初四（補假）"],
+["03-26","耶穌受難節"],["03-27","耶穌受難節翌日"],["03-29","復活節星期一"],["04-05","清明節"],
+["05-01","勞動節"],["05-13","佛誕"],["06-09","端午節"],["07-01","香港特別行政區成立紀念日"],
+["09-16","中秋節翌日"],["10-01","國慶日"],["10-08","重陽節"],["12-25","聖誕節"],["12-27","聖誕節後第一個周日"]],
+2028:[["01-01","一月一日"],["01-26","農曆年初一"],["01-27","農曆年初二"],["01-28","農曆年初三"],
+["04-04","清明節"],["04-14","耶穌受難節"],["04-15","耶穌受難節翌日"],["04-17","復活節星期一"],
+["05-01","勞動節"],["05-02","佛誕"],["05-29","端午節翌日"],["07-01","香港特別行政區成立紀念日"],
+["10-02","國慶日翌日"],["10-04","中秋節翌日"],["10-26","重陽節"],["12-25","聖誕節"],["12-26","聖誕節後第一個周日"]]
+};
+const HOLIDAY_MAP={};
+for(const y in HOLIDAYS)for(const[md,name]of HOLIDAYS[y])
+  HOLIDAY_MAP[y+"-"+md]=name+(y==="2028"?"（預計）":"");
+const SOLSTICE={"2026-12-22":"冬至","2027-12-22":"冬至","2028-12-21":"冬至"};
+const CHING_MING={"2026-04-05":"清明節","2027-04-05":"清明節","2028-04-04":"清明節"};
+
+/* ================= 農曆（曆表演算法，1900–2100） ================= */
+const LUNAR_INFO=[0x04bd8,0x04ae0,0x0a570,0x054d5,0x0d260,0x0d950,0x16554,0x056a0,0x09ad0,0x055d2,0x04ae0,0x0a5b6,0x0a4d0,0x0d250,0x1d255,0x0b540,0x0d6a0,0x0ada2,0x095b0,0x14977,0x04970,0x0a4b0,0x0b4b5,0x06a50,0x06d40,0x1ab54,0x02b60,0x09570,0x052f2,0x04970,0x06566,0x0d4a0,0x0ea50,0x06e95,0x05ad0,0x02b60,0x186e3,0x092e0,0x1c8d7,0x0c950,0x0d4a0,0x1d8a6,0x0b550,0x056a0,0x1a5b4,0x025d0,0x092d0,0x0d2b2,0x0a950,0x0b557,0x06ca0,0x0b550,0x15355,0x04da0,0x0a5b0,0x14573,0x052b0,0x0a9a8,0x0e950,0x06aa0,0x0aea6,0x0ab50,0x04b60,0x0aae4,0x0a570,0x05260,0x0f263,0x0d950,0x05b57,0x056a0,0x096d0,0x04dd5,0x04ad0,0x0a4d0,0x0d4d4,0x0d250,0x0d558,0x0b540,0x0b6a0,0x195a6,0x095b0,0x049b0,0x0a974,0x0a4b0,0x0b27a,0x06a50,0x06d40,0x0af46,0x0ab60,0x09570,0x04af5,0x04970,0x064b0,0x074a3,0x0ea50,0x06b58,0x055c0,0x0ab60,0x096d5,0x092e0,0x0c960,0x0d954,0x0d4a0,0x0da50,0x07552,0x056a0,0x0abb7,0x025d0,0x092d0,0x0cab5,0x0a950,0x0b4a0,0x0baa4,0x0ad50,0x055d9,0x04ba0,0x0a5b0,0x15176,0x052b0,0x0a930,0x07954,0x06aa0,0x0ad50,0x05b52,0x04b60,0x0a6e6,0x0a4e0,0x0d260,0x0ea65,0x0d530,0x05aa0,0x076a3,0x096d0,0x04afb,0x04ad0,0x0a4d0,0x1d0b6,0x0d250,0x0d520,0x0dd45,0x0b5a0,0x056d0,0x055b2,0x049b0,0x0a577,0x0a4b0,0x0aa50,0x1b255,0x06d20,0x0ada0,0x14b63,0x09370,0x049f8,0x04970,0x064b0,0x168a6,0x0ea50,0x06b20,0x1a6c4,0x0aae0,0x0a2e0,0x0d2e3,0x0c960,0x0d557,0x0d4a0,0x0da50,0x05d55,0x056a0,0x0a6d0,0x055d4,0x052d0,0x0a9b8,0x0a950,0x0b4a0,0x0b6a6,0x0ad50,0x055a0,0x0aba4,0x0a5b0,0x052b0,0x0b273,0x06930,0x07337,0x06aa0,0x0ad50,0x14b55,0x04b60,0x0a570,0x054e4,0x0d160,0x0e968,0x0d520,0x0daa0,0x16aa6,0x056d0,0x04ae0,0x0a9d4,0x0a2d0,0x0d150,0x0f252,0x0d520];
+function leapMonth(y){return LUNAR_INFO[y-1900]&0xf}
+function leapDays(y){return leapMonth(y)?((LUNAR_INFO[y-1900]&0x10000)?30:29):0}
+function lunarMonthDays(y,m){return (LUNAR_INFO[y-1900]&(0x10000>>m))?30:29}
+function lunarYearDays(y){let s=348;for(let i=0x8000;i>0x8;i>>=1)if(LUNAR_INFO[y-1900]&i)s++;return s+leapDays(y)}
+const lunarCache={};
+function lunarOf(s){
+  if(lunarCache[s])return lunarCache[s];
+  const[y,m,d]=s.split("-").map(Number);
+  let offset=Math.round((Date.UTC(y,m-1,d)-Date.UTC(1900,0,31))/DAY);
+  let ly=1900;
+  while(offset>=lunarYearDays(ly)){offset-=lunarYearDays(ly);ly++}
+  const leap=leapMonth(ly);let lm=1,isLeap=false;
+  for(;;){
+    const md=isLeap?leapDays(ly):lunarMonthDays(ly,lm);
+    if(offset<md)break;
+    offset-=md;
+    if(leap===lm&&!isLeap)isLeap=true;else{isLeap=false;lm++}
+  }
+  const r={year:ly,month:lm,day:offset+1,isLeap};
+  lunarCache[s]=r;return r;
+}
+const LUNAR_MONTHS=["正月","二月","三月","四月","五月","六月","七月","八月","九月","十月","冬月","臘月"];
+const LUNAR_DAYS=["初一","初二","初三","初四","初五","初六","初七","初八","初九","初十",
+"十一","十二","十三","十四","十五","十六","十七","十八","十九","二十",
+"廿一","廿二","廿三","廿四","廿五","廿六","廿七","廿八","廿九","三十"];
+function lunarLabel(s){const l=lunarOf(s);
+  return (l.day===1?(l.isLeap?"閏":"")+LUNAR_MONTHS[l.month-1]:LUNAR_DAYS[l.day-1]);}
+function lunarFull(s){const l=lunarOf(s);
+  return "農曆"+(l.isLeap?"閏":"")+LUNAR_MONTHS[l.month-1]+LUNAR_DAYS[l.day-1];}
+function festivalOf(s){
+  if(SOLSTICE[s])return SOLSTICE[s];
+  if(CHING_MING[s])return CHING_MING[s];
+  const l=lunarOf(s);
+  if(!l.isLeap){
+    if(l.month===1&&l.day===1)return"春節";
+    if(l.month===1&&l.day===15)return"元宵節";
+    if(l.month===4&&l.day===8)return"佛誕";
+    if(l.month===5&&l.day===5)return"端午節";
+    if(l.month===7&&l.day===7)return"七夕";
+    if(l.month===8&&l.day===15)return"中秋節";
+    if(l.month===9&&l.day===9)return"重陽節";
+    if(l.month===12&&l.day===8)return"臘八節";
+  }
+  const n=lunarOf(addDays(s,1));
+  if(n.month===1&&n.day===1)return"除夕";
+  return "";
+}
+
+
+/* ================= 農曆紀念日換算 ================= */
+const LUNAR_TYPES={birthday:"生日",memorial:"忌日",festival:"節日",other:"其他"};
+function lunarDateText(month,day,isLeap){
+  return "農曆"+(isLeap?"閏":"")+LUNAR_MONTHS[month-1]+LUNAR_DAYS[day-1];
+}
+/* 農曆日期 -> 西曆日期（與 lunarOf 同一曆表；1900-01-31 = 農曆 1900 年正月初一） */
+function lunarToSolar(ly,month,day,isLeap){
+  if(ly<1900||ly>2100||month<1||month>12||day<1||day>30)return null;
+  if(isLeap&&leapMonth(ly)!==month)return null;
+  let offset=0;
+  for(let y=1900;y<ly;y++)offset+=lunarYearDays(y);
+  for(let m=1;m<month;m++){
+    offset+=lunarMonthDays(ly,m);
+    if(leapMonth(ly)===m)offset+=leapDays(ly);
+  }
+  if(isLeap)offset+=lunarMonthDays(ly,month);
+  return addDays("1900-01-31",offset+day-1);
+}
+function lunarAgeLabel(ann,ly){
+  if(!ann.startYear)return "";
+  const n=ly-ann.startYear;
+  if(n<0)return "";
+  if(ann.type==="birthday")return n===0?"出生":n+"歲";
+  if(ann.type==="memorial")return n===0?"":"第"+n+"週年";
+  return n===0?"":"第"+n+"年";
+}
+/* 某農曆年的一次出現；處理閏月缺失與農曆三十小月，調整必有註明 */
+function resolveLunarAnniversary(ann,ly){
+  if(ly<1900||ly>2100)return null;
+  if(ann.startYear&&ly<ann.startYear)return null;
+  let targetYear=ly,targetMonth=ann.month,targetLeap=false;
+  const notes=[];let shortNote="";
+  if(ann.isLeap){
+    if(leapMonth(ly)===ann.month)targetLeap=true;
+    else if(ann.leapFallback==="skip")
+      return{skipped:true,lunarYear:ly,
+        note:"今年無閏"+LUNAR_MONTHS[ann.month-1]+"，按設定該年不顯示"};
+    else if(ann.leapFallback==="next"){
+      notes.push("今年無閏"+LUNAR_MONTHS[ann.month-1]+"，改用下一個月");
+      shortNote="改用下一個月";
+      if(ann.month===12){targetYear=ly+1;targetMonth=1}
+      else targetMonth=ann.month+1;
+    }else{
+      notes.push("今年無閏"+LUNAR_MONTHS[ann.month-1]+"，改用正月");
+      shortNote="改用正月";
+    }
+  }
+  const daysIn=targetLeap?leapDays(targetYear):lunarMonthDays(targetYear,targetMonth);
+  let solar;
+  if(ann.day>daysIn){
+    if(ann.day30Fallback==="next1"){
+      const base=lunarToSolar(targetYear,targetMonth,daysIn,targetLeap);
+      if(!base)return null;
+      solar=addDays(base,1);
+      notes.push("原農曆三十，今月只有廿九，改用下月初一");
+      shortNote="原三十，改下月初一";
+    }else{
+      solar=lunarToSolar(targetYear,targetMonth,daysIn,targetLeap);
+      notes.push("原農曆三十，今月廿九");
+      shortNote="原三十，今月廿九";
+    }
+  }else{
+    solar=lunarToSolar(targetYear,targetMonth,ann.day,targetLeap);
+  }
+  if(!solar)return null;
+  return{solar,lunarYear:ly,adjustedNote:notes.join("；"),shortNote,
+    ageLabel:lunarAgeLabel(ann,ly),
+    lunarText:lunarDateText(ann.month,ann.day,ann.isLeap),
+    actualText:lunarFull(solar)};
+}
+function nextLunarOccurrence(ann,fromDate){
+  const startLy=Math.max(1900,parse(fromDate).getFullYear()-1,ann.startYear||1900);
+  for(let ly=startLy;ly<=Math.min(2100,startLy+8);ly++){
+    const occ=resolveLunarAnniversary(ann,ly);
+    if(occ&&!occ.skipped&&occ.solar>=fromDate)return occ;
+  }
+  return null;
+}
+
+/* ================= 狀態與本地儲存 ================= */
+const STORE_KEY="linear-gantt-calendar:v1";
+const PATTERNS=[["solid","純色"],["stripes","斜紋"],["dots","圓點"],["diag","反斜紋"],["cross","交叉紋"],["outline","外框"]];
+function defaultState(){return{
+  version:1,
+  categories:[
+    {id:"work",name:"工作",color:"#2563eb",pattern:"solid",visible:true},
+    {id:"life",name:"生活",color:"#db2777",pattern:"stripes",visible:true},
+    {id:"health",name:"健康",color:"#059669",pattern:"dots",visible:true},
+    {id:"learn",name:"學習",color:"#7c3aed",pattern:"diag",visible:true},
+    {id:"travel",name:"旅行",color:"#d97706",pattern:"cross",visible:true},
+    {id:"family",name:"家庭",color:"#0891b2",pattern:"outline",visible:true}
+  ],
+  events:[],sometime:[],lunarAnniversaries:[],intentions:{},goals:[],
+  settings:{theme:"fresh",mode:"normal"}
+}}
+let storageOK=true;
+try{localStorage.setItem(STORE_KEY+":test","1");localStorage.removeItem(STORE_KEY+":test")}
+catch(e){storageOK=false}
+let state=defaultState();
+function sanitizeState(raw){
+  if(!raw||typeof raw!=="object")throw new Error("檔案格式不正確");
+  const s=defaultState();
+  if(Array.isArray(raw.categories)&&raw.categories.length){
+    s.categories=raw.categories.filter(c=>c&&c.id&&c.name).slice(0,40).map(c=>({
+      id:clampStr(c.id,40),name:clampStr(c.name,20),
+      color:/^#[0-9a-fA-F]{6}$/.test(c.color)?c.color:"#2563eb",
+      pattern:PATTERNS.some(p=>p[0]===c.pattern)?c.pattern:"solid",
+      visible:c.visible!==false}));
+  }
+  const catIds=new Set(s.categories.map(c=>c.id));
+  const fixCat=id=>catIds.has(id)?id:s.categories[0].id;
+  if(Array.isArray(raw.events)){
+    s.events=raw.events.filter(e=>e&&isDateStr(e.start)&&isDateStr(e.end)&&e.start<=e.end)
+      .slice(0,5000).map(e=>({
+        id:clampStr(e.id||uid(),60),title:clampStr(e.title||"未命名事項",120),
+        start:e.start,end:e.end,categoryId:fixCat(e.categoryId),
+        location:clampStr(e.location,60),private:!!e.private,focus:!!e.focus,
+        milestone:!!e.milestone,plan:clampStr(e.plan,4000),reflection:clampStr(e.reflection,4000),
+        recurrence:(e.recurrence&&["weekly","biweekly","monthly"].includes(e.recurrence.freq))
+          ?{freq:e.recurrence.freq,until:isDateStr(e.recurrence.until)?e.recurrence.until:""}:null,
+        exceptions:Array.isArray(e.exceptions)?e.exceptions.filter(isDateStr).slice(0,500):[],
+        goalId:clampStr(e.goalId,60)}));
+  }
+  if(Array.isArray(raw.sometime)){
+    s.sometime=raw.sometime.filter(x=>x&&/^\d{4}-(0[1-9]|1[0-2])$/.test(x.month||"")).slice(0,1000).map(x=>({
+      id:clampStr(x.id||uid(),60),title:clampStr(x.title||"未命名",120),month:x.month,
+      categoryId:fixCat(x.categoryId),plan:clampStr(x.plan,2000),
+      reflection:clampStr(x.reflection,2000),private:!!x.private,
+      focus:!!x.focus,location:clampStr(x.location,60)}));
+  }
+  if(Array.isArray(raw.lunarAnniversaries)){
+    s.lunarAnniversaries=raw.lunarAnniversaries.filter(a=>a&&
+      Number.isInteger(a.month)&&a.month>=1&&a.month<=12&&
+      Number.isInteger(a.day)&&a.day>=1&&a.day<=30)
+      .slice(0,1000).map(a=>({
+        id:clampStr(a.id||uid(),60),title:clampStr(a.title||"未命名農曆紀念日",120),
+        type:LUNAR_TYPES[a.type]?a.type:"birthday",
+        month:a.month,day:a.day,isLeap:!!a.isLeap,
+        leapFallback:["regular","next","skip"].includes(a.leapFallback)?a.leapFallback:"regular",
+        day30Fallback:["prev","next1"].includes(a.day30Fallback)?a.day30Fallback:"prev",
+        categoryId:fixCat(a.categoryId),
+        startYear:(Number.isInteger(a.startYear)&&a.startYear>=1900&&a.startYear<=2100)
+          ?a.startYear:null,
+        remindDays:[0,1,3,7,14,30].includes(a.remindDays)?a.remindDays:0,
+        private:!!a.private,note:clampStr(a.note!=null?a.note:a.plan,2000)}));
+  }
+  if(raw.intentions&&typeof raw.intentions==="object"){
+    for(const y in raw.intentions){const v=raw.intentions[y]||{};
+      s.intentions[clampStr(y,10)]={intention:clampStr(v.intention,4000),reflection:clampStr(v.reflection,4000)};}
+  }
+  if(Array.isArray(raw.goals)){
+    s.goals=raw.goals.filter(g=>g&&g.id&&g.name).slice(0,200).map(g=>({
+      id:clampStr(g.id,60),name:clampStr(g.name,80),type:clampStr(g.type,30),
+      targetDate:isDateStr(g.targetDate)?g.targetDate:"",createdAt:clampStr(g.createdAt,30)}));
+  }
+  if(raw.settings){
+    if(["fresh","paper","dark"].includes(raw.settings.theme))s.settings.theme=raw.settings.theme;
+    if(["normal","focus","location"].includes(raw.settings.mode))s.settings.mode=raw.settings.mode;
+  }
+  return s;
+}
+if(storageOK){
+  try{const raw=localStorage.getItem(STORE_KEY);
+    if(raw)state=sanitizeState(JSON.parse(raw));}
+  catch(e){state=defaultState()}
+}
+let saveTimer=null;
+function save(){
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(()=>{
+    if(!storageOK)return;
+    try{localStorage.setItem(STORE_KEY,JSON.stringify(state));
+      $("#storageNote").textContent="已自動儲存於本機瀏覽器 · "+new Date().toLocaleTimeString("zh-HK");}
+    catch(e){showStorageBanner("瀏覽器儲存空間不足或被封鎖，最新修改未能保存。請匯出 JSON 備份。")}
+  },150);
+}
+function showStorageBanner(msg){const b=$("#storageBanner");b.textContent=msg;b.hidden=false}
+function catById(id){return state.categories.find(c=>c.id===id)||state.categories[0]}
+function textOn(hex){
+  const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+  return (0.299*r+0.587*g+0.114*b)>165?"#17222b":"#ffffff";
+}
+
+/* ================= 視圖狀態 ================= */
+const now=new Date();
+let view={mode:"year",
+  year:(now.getMonth()===11&&now.getDate()>=20)?now.getFullYear()+1:now.getFullYear(),
+  anchor:fmt(now)};
+if(view.year<2026)view.year=2026;
+let pendingStart=null;           /* 觸控／點選範圍的起點 */
+let printFilter=null;            /* {cats:Set,blank:bool} 列印時暫用 */
+
+function visibleRange(){
+  if(view.mode==="year")return[view.year+"-01-01",view.year+"-12-31"];
+  if(view.mode==="week"){
+    const d=parse(view.anchor);const s=addDays(view.anchor,-d.getDay());
+    return[s,addDays(s,6)];
+  }
+  if(view.mode==="month"){
+    const d=parse(view.anchor);const first=fmt(new Date(d.getFullYear(),d.getMonth(),1));
+    const last=fmt(new Date(d.getFullYear(),d.getMonth()+1,0));
+    const s=addDays(first,-parse(first).getDay());
+    const e=addDays(last,6-parse(last).getDay());
+    return[s,e];
+  }
+  /* quarter */
+  const d=parse(view.anchor);const qm=Math.floor(d.getMonth()/3)*3;
+  return[fmt(new Date(d.getFullYear(),qm,1)),fmt(new Date(d.getFullYear(),qm+3,0))];
+}
+
+/* ================= 重複事項展開 ================= */
+function expandEvent(ev,rangeStart,rangeEnd){
+  const out=[];const dur=diffDays(ev.start,ev.end);
+  const until=(ev.recurrence&&ev.recurrence.until)?ev.recurrence.until:rangeEnd;
+  const push=s=>{
+    if(s>rangeEnd||addDays(s,dur)<rangeStart)return;
+    if(ev.exceptions&&ev.exceptions.includes(s))return;
+    out.push(Object.assign({},ev,{instStart:s,instEnd:addDays(s,dur),
+      isInstance:!!ev.recurrence,seriesId:ev.id}));
+  };
+  if(!ev.recurrence){push(ev.start);return out}
+  if(ev.recurrence.freq==="monthly"){
+    const d0=parse(ev.start);let y=d0.getFullYear(),m=d0.getMonth();
+    for(let i=0;i<240;i++){
+      const cand=new Date(y,m,d0.getDate());
+      if(cand.getMonth()===m){const s=fmt(cand);if(s>until||s>rangeEnd)break;push(s)}
+      m++;if(m>11){m=0;y++}
+      if(fmt(new Date(y,m,1))>rangeEnd&&fmt(new Date(y,m,1))>until)break;
+    }
+  }else{
+    const step=ev.recurrence.freq==="weekly"?7:14;
+    let s=ev.start;
+    /* 快進到範圍附近 */
+    if(s<rangeStart){const skip=Math.floor(diffDays(s,rangeStart)/step);
+      if(skip>0)s=addDays(s,skip*step);}
+    for(let i=0;i<600&&s<=until&&s<=rangeEnd;i++){push(s);s=addDays(s,step)}
+  }
+  return out;
+}
+function lunarItemsIn(rangeStart,rangeEnd,opts){
+  opts=opts||{};const out=[];
+  const y0=parse(rangeStart).getFullYear(),y1=parse(rangeEnd).getFullYear();
+  if(y1<1900||y0>2100)return out;
+  for(const ann of state.lunarAnniversaries){
+    if(!opts.ignoreCatFilter&&!catById(ann.categoryId).visible)continue;
+    if(printFilter){
+      if(printFilter.blank)continue;
+      if(!printFilter.cats.has(ann.categoryId))continue;
+      if(ann.private)continue;
+    }
+    /* 前後農曆年都查：臘月可落入下一個西曆年，提前提示亦可跨年 */
+    for(let ly=Math.max(1900,y0-2);ly<=Math.min(2100,y1+1);ly++){
+      const occ=resolveLunarAnniversary(ann,ly);
+      if(!occ||occ.skipped||!occ.solar)continue;
+      const base={id:ann.id,seriesId:ann.id,isLunar:true,lunarId:ann.id,
+        title:ann.title,type:ann.type,categoryId:ann.categoryId,
+        private:!!ann.private,focus:false,milestone:false,location:"",
+        plan:ann.note||"",occSolar:occ.solar,lunarYear:ly,
+        lunarText:occ.lunarText,adjustedNote:occ.adjustedNote,
+        shortNote:occ.shortNote,ageLabel:occ.ageLabel,
+        remindDays:ann.remindDays||0,isInstance:false};
+      if(occ.solar>=rangeStart&&occ.solar<=rangeEnd)
+        out.push(Object.assign({},base,{isLunarReminder:false,
+          instStart:occ.solar,instEnd:occ.solar}));
+      if(ann.remindDays>0){
+        const rd=addDays(occ.solar,-ann.remindDays);
+        if(rd>=rangeStart&&rd<=rangeEnd)
+          out.push(Object.assign({},base,{isLunarReminder:true,
+            instStart:rd,instEnd:rd}));
+      }
+    }
+  }
+  return out;
+}
+function expandedIn(rangeStart,rangeEnd,opts){
+  opts=opts||{};let list=[];
+  for(const ev of state.events){
+    if(!opts.ignoreCatFilter&&!catById(ev.categoryId).visible)continue;
+    if(printFilter){
+      if(printFilter.blank)continue;
+      if(!printFilter.cats.has(ev.categoryId))continue;
+      if(ev.private)continue;
+    }
+    list=list.concat(expandEvent(ev,rangeStart,rangeEnd));
+  }
+  if(!opts.excludeLunar)list=list.concat(lunarItemsIn(rangeStart,rangeEnd,opts));
+  list.sort((a,b)=>a.instStart<b.instStart?-1:a.instStart>b.instStart?1:
+    diffDays(b.instStart,b.instEnd)-diffDays(a.instStart,a.instEnd));
+  return list;
+}
+/* 平行 lane 分配：同一時段重疊的事項分到不同 lane，永不互相遮住 */
+function assignLanes(items){
+  const laneEnds=[];
+  for(const it of items){
+    let lane=laneEnds.findIndex(end=>end<it.segStart);
+    if(lane===-1){lane=laneEnds.length;laneEnds.push(it.segEnd)}
+    else laneEnds[lane]=it.segEnd;
+    it.lane=lane;
+  }
+  return laneEnds.length;
+}
+function overlapCounts(year){
+  const counts={};
+  for(const it of expandedIn(year+"-01-01",year+"-12-31",{excludeLunar:true})){
+    let s=it.instStart<year+"-01-01"?year+"-01-01":it.instStart;
+    const e=it.instEnd>year+"-12-31"?year+"-12-31":it.instEnd;
+    while(s<=e){counts[s]=(counts[s]||0)+1;s=addDays(s,1)}
+  }
+  return counts;
+}
+
+/* ================= 渲染 ================= */
+function barHTML(it,extraStyle){
+  const cat=catById(it.categoryId);
+  if(it.isLunar){
+    const suffix=it.isLunarReminder?"（"+it.remindDays+"日後）"
+      :(it.ageLabel?" · "+it.ageLabel:"")+(it.shortNote?" ※"+it.shortNote:"");
+    const label=(it.private?"🔒 ":"")+it.title+suffix;
+    const detail=it.title+" · "+it.lunarText+" · "+dateLabel(it.occSolar)+
+      (it.ageLabel?" · "+it.ageLabel:"")+
+      (it.adjustedNote?" · "+it.adjustedNote:"")+
+      (it.isLunarReminder?" · 提前提示":"")+" · 撳一下查看詳情與編輯";
+    const style=it.isLunarReminder
+      ?"background-color:color-mix(in srgb,"+cat.color+" 16%,var(--panel));border-color:"+cat.color+";color:var(--ink)"
+      :"background-color:"+cat.color+";border-color:"+cat.color+";color:"+textOn(cat.color);
+    return '<div class="bar lunar-bar pat-'+cat.pattern+
+      (it.isLunarReminder?" lunar-reminder":"")+'" tabindex="0" role="button"'+
+      ' data-bar="1" data-lunar="1" data-id="'+esc(it.lunarId)+'" data-inst="'+it.instStart+'"'+
+      ' data-occ="'+it.occSolar+'" data-start="'+it.instStart+'" data-end="'+it.instEnd+'"'+
+      ' style="'+style+(extraStyle||"")+'" title="'+esc(detail)+
+      '" aria-label="'+esc(label+"，"+it.lunarText)+'">'+
+      '<span class="lunar-badge">農</span>'+esc(label)+"</div>";
+  }
+  const dim=(state.settings.mode==="focus"&&!it.focus&&!it.milestone)?" dim":"";
+  const loc=(state.settings.mode==="location"&&it.location)
+    ?' <span class="loc">⌖ '+esc(it.location)+"</span>":"";
+  const title=(it.milestone?"◆ ":"")+(it.private?"🔒 ":"")+it.title;
+  return '<div class="bar pat-'+cat.pattern+dim+(it.milestone?" milestone":"")+'" tabindex="0" role="button"'+
+    ' data-bar="1" data-id="'+esc(it.seriesId)+'" data-inst="'+it.instStart+'"'+
+    ' data-start="'+it.instStart+'" data-end="'+it.instEnd+'"'+
+    ' style="background-color:'+cat.color+";border-color:"+cat.color+";color:"+textOn(cat.color)+
+    (extraStyle||"")+'" title="'+esc(it.title+" · "+dateLabel(it.instStart)+" 至 "+dateLabel(it.instEnd))+
+    '" aria-label="'+esc(it.title)+'">'+
+    '<span class="handle l" data-handle="l"></span>'+esc(title)+loc+
+    '<span class="handle r" data-handle="r"></span></div>';
+}
+function dayCellHTML(s,counts){
+  const d=parse(s),wd=d.getDay();
+  const hol=HOLIDAY_MAP[s],fest=festivalOf(s);
+  const cls=["day"];
+  if(wd===0||wd===6)cls.push("weekend");
+  if(hol)cls.push("holiday");
+  if(s===todayStr())cls.push("today");
+  if(pendingStart===s)cls.push("sel");
+  if(counts&&counts[s]>=4)cls.push("overloaded");
+  const sub=fest&&fest!==hol?'<div class="fest">'+esc(fest)+"</div>"
+    :'<div class="lunar">'+esc(lunarLabel(s))+"</div>";
+  return '<div class="'+cls.join(" ")+'" data-date="'+s+'" role="button" tabindex="-1"'+
+    ' title="'+esc(dateLabel(s)+" · "+lunarFull(s)+(hol?" · "+hol:"")+(fest?" · "+fest:""))+'">'+
+    '<div class="dnum"><span>'+d.getDate()+'</span><span class="wday">'+WD[wd]+"</span></div>"+sub+"</div>";
+}
+/* 全年與季度共用：一個月一行，日期做欄，平行事項分 lane，
+   跨月事項在下一個月行繼續顯示，右欄是該月 Sometime 暫存 */
+function renderMonthRows(year,months,quarter){
+  const rangeStart=fmt(new Date(year,months[0],1));
+  const rangeEnd=fmt(new Date(year,months[months.length-1]+1,0));
+  const items=expandedIn(rangeStart,rangeEnd);
+  const counts=overlapCounts(year);
+  let html="";
+  if(quarter){
+    const q=Math.floor(months[0]/3)+1;
+    html+='<div class="quarter-title">'+year+"年"+["第一季","第二季","第三季","第四季"][q-1]+
+      "<span>"+MONTHS[months[0]]+"至"+MONTHS[months[2]]+
+      " · 一個月一行 · 平行事項自動分 lane · Sometime 在右欄</span></div>";
+  }
+  html+='<div class="cal-head"><div>月份</div>';
+  for(let d=1;d<=31;d++)html+="<div>"+d+"</div>";
+  html+='<div class="st-head">Sometime 暫存</div></div>';
+  for(const m of months){
+    const mStart=fmt(new Date(year,m,1)),mEnd=fmt(new Date(year,m+1,0));
+    const daysInMonth=parse(mEnd).getDate();
+    const segs=items.filter(it=>it.instStart<=mEnd&&it.instEnd>=mStart).map(it=>Object.assign({},it,{
+      segStart:it.instStart<mStart?mStart:it.instStart,
+      segEnd:it.instEnd>mEnd?mEnd:it.instEnd}));
+    segs.sort((a,b)=>a.segStart<b.segStart?-1:a.segStart>b.segStart?1:
+      diffDays(b.segStart,b.segEnd)-diffDays(a.segStart,a.segEnd));
+    const lanes=Math.max(2,assignLanes(segs));
+    const holCount=HOLIDAYS[year]?HOLIDAYS[year].filter(h=>+h[0].slice(0,2)===m+1).length:0;
+    html+='<div class="month-row" style="grid-template-rows:'+
+      (quarter?"52px repeat("+lanes+",30px)":"40px repeat("+lanes+",24px)")+'">';
+    html+='<div class="month-lbl"><span class="m">'+MONTHS[m]+'</span>'+
+      '<span class="sub">'+(holCount?"假期 "+holCount+" 日":"")+'</span>'+
+      '<button class="btn small no-print" data-zoom-month="'+m+'">放大</button></div>';
+    for(let d=1;d<=31;d++){
+      if(d>daysInMonth){html+='<div class="day invalid" style="grid-column:'+(d+1)+'"></div>';continue}
+      const s=fmt(new Date(year,m,d));
+      html+=dayCellHTML(s,counts).replace('class="day','style="grid-column:'+(d+1)+'" class="day');
+    }
+    /* Sometime */
+    const mk=year+"-"+pad(m+1);
+    const sts=state.sometime.filter(x=>x.month===mk&&
+      !(printFilter&&(printFilter.blank||!printFilter.cats.has(x.categoryId)||x.private)));
+    html+='<div class="sometime-cell" style="grid-column:33" data-st-month="'+mk+
+      '" aria-label="'+year+"年"+MONTHS[m]+' Sometime 暫存">';
+    for(const st of sts){
+      const cat=catById(st.categoryId);
+      html+='<div class="st-wrap"><button class="st-item" draggable="true" data-st-id="'+esc(st.id)+
+        '" style="border-color:'+cat.color+
+        '" title="撳一下編輯；拖去另一個月份的暫存格搬月；拖到日期上指定該日"'+
+        ' aria-label="'+esc(st.title+"（"+year+"年"+MONTHS[m]+" Sometime，未定日期）")+'">'+
+        (st.private?"🔒 ":"")+esc(st.title)+"</button>"+
+        '<div class="st-move-row no-print">'+
+        '<button type="button" data-st-move="-1" data-st-move-id="'+esc(st.id)+
+        '" aria-label="'+esc("將「"+st.title+"」搬去上一個月")+'" title="搬去上一個月">‹ 上月</button>'+
+        '<button type="button" data-st-move="1" data-st-move-id="'+esc(st.id)+
+        '" aria-label="'+esc("將「"+st.title+"」搬去下一個月")+'" title="搬去下一個月">下月 ›</button>'+
+        '<button type="button" data-st-move-open="'+esc(st.id)+
+        '" aria-label="'+esc("將「"+st.title+"」搬去其他月份")+'" title="搬去其他月份（可跨年）">搬移…</button>'+
+        "</div></div>";
+    }
+    html+='<button class="st-add" data-st-add="'+mk+'">＋ Sometime</button></div>';
+    for(const it of segs){
+      const c1=parse(it.segStart).getDate()+1, span=diffDays(it.segStart,it.segEnd)+1;
+      html+=barHTML(it,";grid-column:"+c1+" / span "+span+";grid-row:"+(it.lane+2));
+    }
+    html+="</div>";
+  }
+  const cal=$("#calendar");
+  cal.className="cal"+(quarter?" cal-quarter":"");
+  cal.innerHTML=html;
+}
+function renderYear(){
+  renderMonthRows(view.year,[0,1,2,3,4,5,6,7,8,9,10,11],false);
+}
+function renderQuarter(){
+  const d=parse(view.anchor);
+  const qm=Math.floor(d.getMonth()/3)*3;
+  renderMonthRows(d.getFullYear(),[qm,qm+1,qm+2],true);
+}
+function renderStrip(){
+  const[rs,re]=visibleRange();
+  const total=diffDays(rs,re)+1;
+  const dayW=view.mode==="week"?150:46;
+  const items=expandedIn(rs,re).map(it=>Object.assign({},it,{
+    segStart:it.instStart<rs?rs:it.instStart,segEnd:it.instEnd>re?re:it.instEnd}));
+  const lanes=Math.max(1,assignLanes(items));
+  const counts={};
+  for(const it of items){let s=it.segStart;while(s<=it.segEnd){counts[s]=(counts[s]||0)+1;s=addDays(s,1)}}
+  let title="";
+  if(view.mode==="week")title=dateLabel(rs)+" 起的一週";
+  else{const d=parse(view.anchor);title=d.getFullYear()+"年"+MONTHS[d.getMonth()]}
+  let html='<div class="strip-title">'+esc(title)+
+    "<span>平行事項自動分 lane；拖拉改期、拉兩端改長短</span></div>";
+  html+='<div class="strip" style="width:'+(total*dayW)+'px">';
+  html+='<div class="strip-head" style="grid-template-columns:repeat('+total+","+dayW+'px)">';
+  for(let i=0;i<total;i++)html+=dayCellHTML(addDays(rs,i),counts);
+  html+="</div>";
+  html+='<div class="strip-body" style="height:'+(lanes*27+10)+'px">';
+  html+='<div class="strip-cols" style="grid-template-columns:repeat('+total+","+dayW+'px)">';
+  for(let i=0;i<total;i++){
+    const s=addDays(rs,i),wd=parse(s).getDay();
+    const cls=[];if(wd===0||wd===6)cls.push("weekend");
+    if(HOLIDAY_MAP[s])cls.push("holiday");if(s===todayStr())cls.push("today");
+    html+='<div class="'+cls.join(" ")+'" data-date="'+s+'"></div>';
+  }
+  html+="</div>";
+  for(const it of items){
+    const left=diffDays(rs,it.segStart)*dayW+1;
+    const width=(diffDays(it.segStart,it.segEnd)+1)*dayW-2;
+    html+=barHTML(it,";left:"+left+"px;width:"+width+"px;top:"+(it.lane*27+5)+"px");
+  }
+  html+="</div></div>";
+  const cal=$("#calendar");cal.className="cal";cal.innerHTML=html;
+}
+function renderCats(){
+  const year=view.year;
+  const items=expandedIn(year+"-01-01",year+"-12-31",{ignoreCatFilter:true,excludeLunar:true});
+  const days={};
+  for(const it of items){
+    const s=it.instStart<year+"-01-01"?year+"-01-01":it.instStart;
+    const e=it.instEnd>year+"-12-31"?year+"-12-31":it.instEnd;
+    days[it.categoryId]=(days[it.categoryId]||0)+diffDays(s,e)+1;
+  }
+  let html='<span class="lbl">分類</span>';
+  for(const c of state.categories){
+    html+='<button class="chip'+(c.visible?"":" off")+'" data-cat-toggle="'+esc(c.id)+
+      '" aria-pressed="'+c.visible+'" title="撳開關顯示；Ctrl／Cmd＋撳只顯示此類">'+
+      '<span class="sw pat-'+c.pattern+'" style="background-color:'+c.color+";border-color:"+c.color+'"></span>'+
+      esc(c.name)+'<span class="cnt">'+(days[c.id]||0)+" 日</span></button>";
+  }
+  html+='<button class="chip" id="manageCatBtn">＋ 管理分類</button>';
+  $("#catBar").innerHTML=html;
+}
+function renderStats(){
+  const year=view.year;
+  const items=expandedIn(year+"-01-01",year+"-12-31",{ignoreCatFilter:true,excludeLunar:true});
+  const catDays={},monthDays=new Array(12).fill(0);
+  for(const it of items){
+    let s=it.instStart<year+"-01-01"?year+"-01-01":it.instStart;
+    const e=it.instEnd>year+"-12-31"?year+"-12-31":it.instEnd;
+    catDays[it.categoryId]=(catDays[it.categoryId]||0)+diffDays(s,e)+1;
+    while(s<=e){monthDays[parse(s).getMonth()]++;s=addDays(s,1)}
+  }
+  const maxCat=Math.max(1,...Object.values(catDays));
+  let html="";
+  for(const c of state.categories){
+    const n=catDays[c.id]||0;
+    html+='<div class="stat-row"><span class="sw pat-'+c.pattern+'" style="background-color:'+c.color+
+      ";border-color:"+c.color+'"></span><span style="min-width:52px">'+esc(c.name)+
+      '</span><span class="track"><span class="fill" style="display:block;width:'+
+      Math.round(n/maxCat*100)+"%;background:"+c.color+'"></span></span><b>'+n+" 日</b></div>";
+  }
+  const busiest=monthDays.indexOf(Math.max(...monthDays));
+  const counts=overlapCounts(year);
+  let maxDay="",maxN=0;
+  for(const s in counts)if(counts[s]>maxN){maxN=counts[s];maxDay=s}
+  /* 最長連續有事項的日子（無休息位） */
+  let run=0,longest=0,longestEnd="";
+  for(let s=year+"-01-01";s<=year+"-12-31";s=addDays(s,1)){
+    if(counts[s]){run++;if(run>longest){longest=run;longestEnd=s}}else run=0;
+  }
+  html+='<div class="stat-big"><div><b>'+(monthDays[busiest]?MONTHS[busiest]:"—")+
+    "</b><span>最忙月份（"+monthDays[busiest]+" 個事項日）</span></div>"+
+    "<div><b>"+(maxN?maxN+" 項":"—")+"</b><span>同日最多平行事項"+
+    (maxDay?"（"+maxDay.slice(5)+"）":"")+"</span></div>"+
+    "<div><b>"+longest+" 日</b><span>最長連續有事項"+(longestEnd?"（至 "+longestEnd.slice(5)+"）":"")+"</span></div></div>";
+  $("#statsBox").innerHTML=html;
+  const warns=[];
+  const overloaded=Object.keys(counts).filter(s=>counts[s]>=4).sort();
+  if(overloaded.length)warns.push("有 "+overloaded.length+" 日同時進行 4 項或以上事項（例如 "+
+    overloaded.slice(0,3).map(s=>s.slice(5)).join("、")+"），日曆上以橙色線標示，考慮調動或刪減。");
+  if(longest>=21)warns.push("連續 "+longest+" 日都有事項、沒有休息位，考慮預留空白日子恢復。");
+  $("#loadBox").innerHTML=warns.length
+    ?'<b style="color:var(--warn)">負荷提示</b><ul class="warn-list">'+
+      warns.map(w=>"<li>"+esc(w)+"</li>").join("")+"</ul>"
+    :'<p class="hint">負荷提示：目前沒有明顯過載日子。</p>';
+  /* AI 目標分組 */
+  const gb=$("#goalsBox");
+  if(!state.goals.length){gb.innerHTML='<p class="hint">尚未有 AI 目標計劃。按上方「AI 目標規劃」開始。</p>'}
+  else gb.innerHTML=state.goals.map(g=>{
+    const n=state.events.filter(e=>e.goalId===g.id).length;
+    return '<div class="goal-row"><div class="g"><b>'+esc(g.name)+"</b><span>"+
+      (g.targetDate?"目標日期 "+g.targetDate+" · ":"")+n+' 項任務</span></div>'+
+      '<button class="btn small" data-goal-replan="'+esc(g.id)+'">重新規劃</button>'+
+      '<button class="btn small danger" data-goal-delete="'+esc(g.id)+'">刪除</button></div>';
+  }).join("");
+}
+function renderLunarPanel(){
+  const today=todayStr(),until=addDays(today,90);
+  const upcoming=[];
+  for(const ann of state.lunarAnniversaries){
+    for(let ly=Math.max(1900,parse(today).getFullYear()-1);
+        ly<=Math.min(2100,parse(until).getFullYear()+1);ly++){
+      const occ=resolveLunarAnniversary(ann,ly);
+      if(occ&&!occ.skipped&&occ.solar>=today&&occ.solar<=until)
+        upcoming.push({ann,occ});
+    }
+  }
+  upcoming.sort((a,b)=>a.occ.solar<b.occ.solar?-1:a.occ.solar>b.occ.solar?1:
+    a.ann.title.localeCompare(b.ann.title,"zh-Hant"));
+  $("#lunarUpcoming").innerHTML=upcoming.length
+    ?'<div class="upcoming-grid">'+upcoming.map(({ann,occ})=>{
+        const n=diffDays(today,occ.solar);
+        const count=n===0?"今日":n===1?"明日":"仲有 "+n+" 日";
+        return '<button class="upcoming-item" data-lunar-edit="'+esc(ann.id)+
+          '" data-occ="'+occ.solar+'"><b>農 '+
+          esc((ann.private?"🔒 ":"")+ann.title+(occ.ageLabel?" · "+occ.ageLabel:""))+
+          "</b><span>"+esc(occ.lunarText)+" · "+esc(dateLabel(occ.solar))+"</span>"+
+          '<span class="count">'+count+"</span>"+
+          (occ.adjustedNote?'<span class="adj">※ '+esc(occ.adjustedNote)+"</span>":"")+
+          "</button>";
+      }).join("")+"</div>"
+    :'<p class="hint">未來 90 日內未有農曆紀念日。按「新增農曆紀念日」記住例如家人的農曆生日，之後每年自動顯示。</p>';
+  const all=state.lunarAnniversaries.map(ann=>({ann,next:nextLunarOccurrence(ann,today)}))
+    .sort((a,b)=>{
+      const sa=a.next?a.next.solar:"9999",sb=b.next?b.next.solar:"9999";
+      return sa<sb?-1:sa>sb?1:a.ann.title.localeCompare(b.ann.title,"zh-Hant");});
+  $("#lunarAll").innerHTML=all.length?all.map(({ann,next})=>{
+    const cat=catById(ann.categoryId);
+    return '<div class="lunar-all-row"><div class="g"><b>'+
+      esc((ann.private?"🔒 ":"")+ann.title)+"</b>"+
+      "<span>"+esc(LUNAR_TYPES[ann.type])+" · "+
+      esc(lunarDateText(ann.month,ann.day,ann.isLeap))+" · "+esc(cat.name)+
+      (ann.remindDays?" · 提前 "+ann.remindDays+" 日提示":"")+
+      (next?" · 下次 "+esc(dateLabel(next.solar))+
+        (next.ageLabel?"（"+esc(next.ageLabel)+"）":""):"")+
+      (next&&next.adjustedNote?' <span class="adj">※ '+esc(next.adjustedNote)+"</span>":"")+
+      "</span></div>"+
+      '<button class="btn small" data-lunar-edit="'+esc(ann.id)+'"'+
+      (next?' data-occ="'+next.solar+'"':"")+">編輯</button></div>";
+  }).join("")
+    :'<p class="hint">尚未新增任何農曆紀念日。</p>';
+}
+function renderIntentions(){
+  $("#intentionTitle").textContent=view.year+" 年意向與回顧";
+  const v=state.intentions[view.year]||{intention:"",reflection:""};
+  if(document.activeElement!==$("#intentionText"))$("#intentionText").value=v.intention;
+  if(document.activeElement!==$("#reflectionText"))$("#reflectionText").value=v.reflection;
+}
+function render(){
+  document.documentElement.dataset.theme=state.settings.theme;
+  $("#themeSelect").value=state.settings.theme;
+  $("#modeSelect").value=state.settings.mode;
+  $$(".tabs [data-view]").forEach(b=>b.setAttribute("aria-selected",b.dataset.view===view.mode));
+  const[rs]=visibleRange();
+  if(view.mode==="year"){
+    $("#yearLabel").textContent=view.year+" 年";
+    $("#periodLabel").textContent="全年一覽 · 平行推進";
+    renderYear();
+  }else if(view.mode==="quarter"){
+    const d=parse(view.anchor);
+    view.year=d.getFullYear();
+    $("#yearLabel").textContent=d.getFullYear()+" 年";
+    $("#periodLabel").textContent=
+      ["第一季","第二季","第三季","第四季"][Math.floor(d.getMonth()/3)]+
+      " · 一個月一行";
+    renderQuarter();
+  }else{
+    const d=parse(view.anchor);
+    $("#yearLabel").textContent=d.getFullYear()+" 年";
+    $("#periodLabel").textContent=view.mode==="week"?"週視圖":"月份視圖";
+    renderStrip();
+  }
+  renderCats();renderStats();renderIntentions();renderLunarPanel();
+}
+
+/* ================= 對話框輔助 ================= */
+function openDlg(id){const d=$(id);if(!d.open)d.showModal()}
+function closeDlg(id){const d=$(id);if(d.open)d.close()}
+let confirmCb=null;
+function askConfirm(msg,cb){$("#confirmMsg").textContent=msg;confirmCb=cb;openDlg("#confirmDialog")}
+$("#confirmYes").addEventListener("click",()=>{closeDlg("#confirmDialog");if(confirmCb)confirmCb()});
+$("#confirmNo").addEventListener("click",()=>closeDlg("#confirmDialog"));
+let choiceCb=null;
+function askRecurring(action,cb){
+  $("#choiceMsg").textContent="這是重複事項，你想"+action+"今次，還是整個系列？";
+  choiceCb=cb;openDlg("#choiceDialog");
+}
+$("#choiceOnce").addEventListener("click",()=>{closeDlg("#choiceDialog");if(choiceCb)choiceCb("once")});
+$("#choiceSeries").addEventListener("click",()=>{closeDlg("#choiceDialog");if(choiceCb)choiceCb("series")});
+$("#choiceCancel").addEventListener("click",()=>closeDlg("#choiceDialog"));
+
+/* ================= 事項編輯 ================= */
+let editing=null; /* {id,instStart,scope} 或 {isNew,start,end} */
+function fillCatSelect(sel,val){
+  sel.innerHTML=state.categories.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+"</option>").join("");
+  sel.value=state.categories.some(c=>c.id===val)?val:state.categories[0].id;
+}
+function openEventEditor(opts){
+  editing=opts;
+  const ev=opts.id?state.events.find(e=>e.id===opts.id):null;
+  $("#evHeading").textContent=ev?"編輯事項":"新增事項";
+  $("#evErr").textContent="";
+  const goal=ev&&ev.goalId?state.goals.find(g=>g.id===ev.goalId):null;
+  $("#evGoalNote").textContent=goal?("屬於目標計劃："+goal.name):"";
+  $("#evTitle").value=ev?ev.title:"";
+  if(ev&&opts.scope==="once"){ /* 只改今次：以該次日期為準 */
+    $("#evStart").value=opts.instStart;
+    $("#evEnd").value=addDays(opts.instStart,diffDays(ev.start,ev.end));
+  }else{
+    $("#evStart").value=ev?ev.start:(opts.start||todayStr());
+    $("#evEnd").value=ev?ev.end:(opts.end||opts.start||todayStr());
+  }
+  fillCatSelect($("#evCat"),ev?ev.categoryId:state.categories[0].id);
+  $("#evLoc").value=ev?ev.location:"";
+  $("#evFocus").checked=ev?!!ev.focus:false;
+  $("#evPrivate").checked=ev?!!ev.private:false;
+  $("#evPlan").value=ev?ev.plan:"";
+  $("#evRefl").value=ev?ev.reflection:"";
+  const rec=(ev&&opts.scope!=="once")?ev.recurrence:null;
+  $("#evRecur").value=rec?rec.freq:"none";
+  $("#evUntil").value=rec?rec.until:"";
+  $("#evDelete").style.display=ev?"":"none";
+  $("#evDuplicate").style.display=ev?"":"none";
+  $("#evSometime").style.display=ev?"":"none";
+  openDlg("#eventDialog");
+  setTimeout(()=>$("#evTitle").focus(),50);
+}
+function readEventForm(){
+  const start=$("#evStart").value,end=$("#evEnd").value;
+  if(!$("#evTitle").value.trim())throw new Error("請填寫標題。");
+  if(!isDateStr(start)||!isDateStr(end))throw new Error("請選擇開始與結束日期。");
+  if(end<start)throw new Error("結束日期不能早於開始日期。");
+  const freq=$("#evRecur").value;
+  return{title:$("#evTitle").value.trim().slice(0,120),start,end,
+    categoryId:$("#evCat").value,location:$("#evLoc").value.trim().slice(0,60),
+    focus:$("#evFocus").checked,private:$("#evPrivate").checked,
+    plan:$("#evPlan").value.slice(0,4000),reflection:$("#evRefl").value.slice(0,4000),
+    recurrence:freq==="none"?null:{freq,until:isDateStr($("#evUntil").value)?$("#evUntil").value:""}};
+}
+$("#eventForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  let data;try{data=readEventForm()}catch(err){$("#evErr").textContent=err.message;return}
+  if(editing&&editing.id){
+    const ev=state.events.find(x=>x.id===editing.id);
+    if(!ev)return;
+    if(editing.scope==="once"&&ev.recurrence){
+      ev.exceptions=ev.exceptions||[];ev.exceptions.push(editing.instStart);
+      state.events.push(Object.assign({id:uid(),exceptions:[],goalId:ev.goalId||"",
+        milestone:!!ev.milestone},data,{recurrence:null}));
+    }else{
+      Object.assign(ev,data);
+    }
+  }else{
+    state.events.push(Object.assign({id:uid(),exceptions:[],goalId:"",milestone:false},data));
+  }
+  save();closeDlg("#eventDialog");render();toast("事項已儲存");
+});
+$("#evCancel").addEventListener("click",()=>closeDlg("#eventDialog"));
+$("#evDelete").addEventListener("click",()=>{
+  if(!editing||!editing.id)return;
+  const ev=state.events.find(x=>x.id===editing.id);if(!ev)return;
+  const doDelete=scope=>{
+    if(scope==="once"&&ev.recurrence){
+      ev.exceptions=ev.exceptions||[];ev.exceptions.push(editing.instStart);
+    }else state.events=state.events.filter(x=>x.id!==ev.id);
+    save();closeDlg("#eventDialog");render();toast("事項已刪除");
+  };
+  if(ev.recurrence&&editing.scope!=="once")askRecurring("刪除",doDelete);
+  else askConfirm("確定刪除「"+ev.title+"」？",()=>doDelete(editing.scope));
+});
+$("#evDuplicate").addEventListener("click",()=>{
+  if(!editing||!editing.id)return;
+  const ev=state.events.find(x=>x.id===editing.id);if(!ev)return;
+  const copy=JSON.parse(JSON.stringify(ev));copy.id=uid();copy.title=ev.title+"（副本）";
+  state.events.push(copy);save();closeDlg("#eventDialog");render();toast("已複製一份");
+});
+$("#evSometime").addEventListener("click",()=>{
+  if(!editing||!editing.id)return;
+  const ev=state.events.find(x=>x.id===editing.id);if(!ev)return;
+  state.sometime.push({id:uid(),title:ev.title,month:ev.start.slice(0,7),
+    categoryId:ev.categoryId,plan:ev.plan||"",reflection:ev.reflection||"",
+    private:!!ev.private,focus:!!ev.focus,location:ev.location||""});
+  state.events=state.events.filter(x=>x.id!==ev.id);
+  save();closeDlg("#eventDialog");render();toast("已移至 Sometime 暫存區");
+});
+function openBarEditor(id,instStart){
+  const ev=state.events.find(e=>e.id===id);if(!ev)return;
+  if(ev.recurrence)askRecurring("編輯",scope=>openEventEditor({id,instStart,scope}));
+  else openEventEditor({id,instStart,scope:"series"});
+}
+
+/* ================= 拖拉：改期／拉長／複製／拖選新增 ================= */
+let drag=null;
+const calEl=$("#calendar");
+calEl.addEventListener("pointerdown",e=>{
+  const bar=e.target.closest("[data-bar]");
+  if(bar&&bar.dataset.lunar){
+    drag={kind:"lunar",id:bar.dataset.id,occ:bar.dataset.occ,x0:e.clientX,moved:false};
+    bar.setPointerCapture(e.pointerId);
+    e.preventDefault();return;
+  }
+  if(bar){
+    const handle=e.target.closest("[data-handle]");
+    drag={kind:handle?(handle.dataset.handle==="l"?"resize-l":"resize-r"):"move",
+      id:bar.dataset.id,instStart:bar.dataset.inst,
+      origStart:bar.dataset.start,origEnd:bar.dataset.end,
+      x0:e.clientX,alt:e.altKey,moved:false,el:bar,
+      dayW:Math.max(10,bar.getBoundingClientRect().width/(diffDays(bar.dataset.start,bar.dataset.end)+1))};
+    bar.setPointerCapture(e.pointerId);
+    e.preventDefault();return;
+  }
+  const day=e.target.closest("[data-date]");
+  if(day&&e.pointerType!=="touch"){
+    drag={kind:"select",start:day.dataset.date,end:day.dataset.date,x0:e.clientX,y0:e.clientY,moved:false};
+  }
+});
+calEl.addEventListener("pointermove",e=>{
+  if(!drag)return;
+  if(drag.kind==="lunar"){
+    if(Math.abs(e.clientX-drag.x0)>10)drag.moved=true;
+    return;
+  }
+  if(drag.kind==="select"){
+    const el=document.elementFromPoint(e.clientX,e.clientY);
+    const day=el&&el.closest?el.closest("[data-date]"):null;
+    if(day){drag.end=day.dataset.date;
+      if(drag.end!==drag.start)drag.moved=true;
+      const[a,b]=drag.start<=drag.end?[drag.start,drag.end]:[drag.end,drag.start];
+      $$("#calendar [data-date]").forEach(c=>
+        c.classList.toggle("sel",c.dataset.date>=a&&c.dataset.date<=b));
+    }
+    return;
+  }
+  const dd=Math.round((e.clientX-drag.x0)/drag.dayW);
+  drag.dd=dd;
+  if(dd!==0)drag.moved=true;
+  if(drag.kind==="move")drag.el.style.transform="translateX("+(dd*drag.dayW)+"px)";
+  else if(drag.kind==="resize-r")
+    drag.el.style.width=Math.max(drag.dayW,drag.el.getBoundingClientRect().width)+"px";
+  drag.el.style.opacity=".85";drag.el.style.zIndex="20";
+});
+calEl.addEventListener("pointerup",e=>{
+  if(!drag)return;
+  const d=drag;drag=null;
+  if(d.kind==="lunar"){
+    if(d.moved)toast("農曆紀念日不能拖拉改期，請撳標記編輯農曆日期");
+    else openLunarEditor({id:d.id,occSolar:d.occ});
+    return;
+  }
+  if(d.kind==="select"){
+    $$("#calendar [data-date].sel").forEach(c=>c.classList.remove("sel"));
+    if(d.moved){
+      const[a,b]=d.start<=d.end?[d.start,d.end]:[d.end,d.start];
+      pendingStart=null;openEventEditor({start:a,end:b});
+    }else handleDayTap(d.start);
+    return;
+  }
+  d.el.style.transform="";d.el.style.opacity="";d.el.style.zIndex="";
+  if(!d.moved||!d.dd){openBarEditor(d.id,d.instStart);return}
+  const ev=state.events.find(x=>x.id===d.id);if(!ev){render();return}
+  let ns=d.origStart,ne=d.origEnd;
+  if(d.kind==="move"){ns=addDays(ns,d.dd);ne=addDays(ne,d.dd)}
+  else if(d.kind==="resize-l"){ns=addDays(ns,d.dd);if(ns>ne)ns=ne}
+  else{ne=addDays(ne,d.dd);if(ne<ns)ne=ns}
+  const apply=scope=>{
+    if(d.alt){
+      const copy=JSON.parse(JSON.stringify(ev));
+      copy.id=uid();copy.start=ns;copy.end=ne;copy.exceptions=[];
+      if(scope==="once")copy.recurrence=null;
+      state.events.push(copy);toast("已複製事項");
+    }else if(scope==="once"&&ev.recurrence){
+      ev.exceptions=ev.exceptions||[];ev.exceptions.push(d.instStart);
+      const copy=JSON.parse(JSON.stringify(ev));
+      copy.id=uid();copy.start=ns;copy.end=ne;copy.recurrence=null;copy.exceptions=[];
+      state.events.push(copy);
+    }else{
+      const shift=diffDays(d.origStart,ns);
+      if(ev.recurrence&&d.kind==="move"){
+        ev.start=addDays(ev.start,shift);ev.end=addDays(ev.end,shift);
+        if(ev.recurrence.until)ev.recurrence.until=addDays(ev.recurrence.until,shift);
+        ev.exceptions=(ev.exceptions||[]).map(x=>addDays(x,shift));
+      }else if(ev.recurrence){
+        ev.end=addDays(ev.start,diffDays(ns,ne));
+      }else{ev.start=ns;ev.end=ne}
+    }
+    save();render();
+  };
+  if(ev.recurrence&&!d.alt)askRecurring("修改",apply);
+  else apply("series");
+});
+calEl.addEventListener("pointercancel",()=>{drag=null;render()});
+/* 點選日期：顯示詳情；再點第二日即建立範圍（觸控替代操作） */
+function handleDayTap(s){
+  if(pendingStart&&pendingStart!==s){
+    const[a,b]=pendingStart<=s?[pendingStart,s]:[s,pendingStart];
+    pendingStart=null;hideDayInfo();render();
+    openEventEditor({start:a,end:b});return;
+  }
+  pendingStart=s;showDayInfo(s);render();
+}
+function showDayInfo(s){
+  const hol=HOLIDAY_MAP[s],fest=festivalOf(s);
+  const items=expandedIn(s,s);
+  const box=$("#dayInfo");box.hidden=false;
+  box.innerHTML="<b>"+esc(dateLabel(s))+"</b><span>"+esc(lunarFull(s))+"</span>"+
+    (hol?'<span class="tag">'+esc(hol)+"</span>":"")+
+    (fest&&fest!==hol?'<span class="tag">'+esc(fest)+"</span>":"")+
+    "<span>"+(items.length?items.length+" 項事項："+items.map(i=>esc(
+      (i.isLunar?"農 ":"")+i.title+
+      (i.isLunarReminder?"（"+i.remindDays+"日後）":
+        i.ageLabel?"（"+i.ageLabel+"）":""))).join("、"):"這天未有事項")+"</span>"+
+    '<span class="hint">再撳另一日可建立日期範圍事項</span>'+
+    '<button class="btn small primary" id="dayAddBtn">在這天新增</button>'+
+    '<button class="btn small" id="dayCloseBtn">關閉</button>';
+  $("#dayAddBtn").addEventListener("click",()=>{pendingStart=null;hideDayInfo();openEventEditor({start:s,end:s})});
+  $("#dayCloseBtn").addEventListener("click",()=>{pendingStart=null;hideDayInfo();render()});
+}
+function hideDayInfo(){$("#dayInfo").hidden=true}
+calEl.addEventListener("click",e=>{
+  const zoom=e.target.closest("[data-zoom-month]");
+  if(zoom){view.mode="month";view.anchor=fmt(new Date(view.year,+zoom.dataset.zoomMonth,1));render();return}
+  const stAdd=e.target.closest("[data-st-add]");
+  if(stAdd){openSometimeEditor({month:stAdd.dataset.stAdd});return}
+  const stMove=e.target.closest("[data-st-move]");
+  if(stMove){moveSometimeBy(stMove.dataset.stMoveId,+stMove.dataset.stMove);return}
+  const stMoveOpen=e.target.closest("[data-st-move-open]");
+  if(stMoveOpen){openSometimeMove(stMoveOpen.dataset.stMoveOpen);return}
+  const stItem=e.target.closest("[data-st-id]");
+  if(stItem){openSometimeEditor({id:stItem.dataset.stId});return}
+  const day=e.target.closest("[data-date]");
+  if(day&&e.pointerType==="touch")handleDayTap(day.dataset.date);
+});
+/* 鍵盤操作事項 */
+calEl.addEventListener("keydown",e=>{
+  const bar=e.target.closest("[data-bar]");if(!bar)return;
+  if(bar.dataset.lunar){
+    if(e.key==="Enter"||e.key===" "){
+      e.preventDefault();openLunarEditor({id:bar.dataset.id,occSolar:bar.dataset.occ});
+    }else if(["ArrowLeft","ArrowRight","Delete","Backspace"].includes(e.key)){
+      e.preventDefault();toast("農曆紀念日不能拖拉或以方向鍵改期，請撳標記編輯農曆日期");
+    }
+    return;
+  }
+  const ev=state.events.find(x=>x.id===bar.dataset.id);if(!ev)return;
+  if(e.key==="Enter"||e.key===" "){e.preventDefault();openBarEditor(ev.id,bar.dataset.inst)}
+  else if(e.key==="ArrowLeft"||e.key==="ArrowRight"){
+    e.preventDefault();
+    const dd=e.key==="ArrowLeft"?-1:1;
+    if(e.shiftKey){const ne=addDays(ev.end,dd);if(ne>=ev.start)ev.end=ne}
+    else{ev.start=addDays(ev.start,dd);ev.end=addDays(ev.end,dd)}
+    save();render();
+    const nb=calEl.querySelector('[data-bar][data-id="'+ev.id+'"]');if(nb)nb.focus();
+  }
+  else if(e.key==="Delete"||e.key==="Backspace"){
+    e.preventDefault();
+    askConfirm("確定刪除「"+ev.title+"」？",()=>{
+      state.events=state.events.filter(x=>x.id!==ev.id);save();render()});
+  }
+});
+/* Sometime 拖放：拖去另一個月份暫存格＝搬月（仍未定日期，空月份格同樣可放）；
+   拖去日期格＝指定該日加入日曆 */
+let draggingStId=null;
+function clearStDragOver(){
+  calEl.querySelectorAll(".drag-over").forEach(el=>el.classList.remove("drag-over"));
+}
+calEl.addEventListener("dragstart",e=>{
+  const st=e.target.closest("[data-st-id]");if(!st)return;
+  draggingStId=st.dataset.stId;
+  e.dataTransfer.setData("text/plain","st:"+draggingStId);
+  e.dataTransfer.effectAllowed="move";
+  setTimeout(()=>st.classList.add("dragging"),0);
+});
+calEl.addEventListener("dragend",()=>{
+  draggingStId=null;clearStDragOver();
+  calEl.querySelectorAll(".st-item.dragging").forEach(el=>el.classList.remove("dragging"));
+});
+calEl.addEventListener("dragover",e=>{
+  if(!draggingStId)return;
+  const cell=e.target.closest("[data-st-month]");
+  const day=cell?null:e.target.closest("[data-date]");
+  const target=cell||day;
+  if(!target){clearStDragOver();return}
+  e.preventDefault();
+  e.dataTransfer.dropEffect="move";
+  calEl.querySelectorAll(".drag-over").forEach(el=>{
+    if(el!==target)el.classList.remove("drag-over")});
+  target.classList.add("drag-over");
+});
+calEl.addEventListener("dragleave",e=>{
+  const target=e.target.closest("[data-st-month],[data-date]");
+  if(target&&!target.contains(e.relatedTarget))target.classList.remove("drag-over");
+});
+calEl.addEventListener("drop",e=>{
+  const data=e.dataTransfer.getData("text/plain");
+  const id=data.startsWith("st:")?data.slice(3):draggingStId;
+  clearStDragOver();
+  if(!id)return;
+  const cell=e.target.closest("[data-st-month]");
+  if(cell){
+    e.preventDefault();draggingStId=null;
+    moveSometimeTo(id,cell.dataset.stMonth);
+    return;
+  }
+  const day=e.target.closest("[data-date]");if(!day)return;
+  e.preventDefault();draggingStId=null;
+  const st=state.sometime.find(x=>x.id===id);if(!st)return;
+  state.events.push({id:uid(),title:st.title,start:day.dataset.date,end:day.dataset.date,
+    categoryId:st.categoryId,location:st.location||"",private:!!st.private,
+    focus:!!st.focus,milestone:false,
+    plan:st.plan||"",reflection:st.reflection||"",recurrence:null,exceptions:[],goalId:""});
+  state.sometime=state.sometime.filter(x=>x.id!==st.id);
+  save();render();toast("已將 Sometime 事項加入 "+day.dataset.date);
+});
+
+/* ================= Sometime 搬移與編輯 ================= */
+/* 只改 month（YYYY-MM，可跨年）；其餘欄位原封不動，仍是未定日期事項 */
+function monthKeyLabel(mk){
+  const[y,m]=String(mk).split("-").map(Number);
+  return y+"年"+MONTHS[m-1];
+}
+function isMonthKey(mk){return /^\d{4}-(0[1-9]|1[0-2])$/.test(mk||"")}
+function shiftMonthKey(mk,delta){
+  const[y,m]=mk.split("-").map(Number);
+  const t=y*12+(m-1)+delta;
+  return Math.floor(t/12)+"-"+pad(t%12+1);
+}
+function moveSometimeTo(id,mk,focusSel){
+  const st=state.sometime.find(x=>x.id===id);
+  if(!st||!isMonthKey(mk))return false;
+  if(st.month===mk){
+    toast("「"+st.title+"」已在"+monthKeyLabel(mk)+"的 Sometime");
+    return false;
+  }
+  st.month=mk;
+  save();
+  const y=+mk.slice(0,4);
+  if(view.mode==="quarter"){
+    /* 留在季度視圖，跳到目標月份所屬季度，即刻見到搬移結果 */
+    view.year=y;view.anchor=mk+"-15";
+  }else if(view.year!==y){
+    view.mode="year";view.year=y;view.anchor=y+"-01-15";
+  }
+  render();
+  toast("已將「"+st.title+"」搬去"+monthKeyLabel(mk)+"的 Sometime（仍未定日期）");
+  if(focusSel){
+    const el=calEl.querySelector(focusSel);
+    if(el)el.focus({preventScroll:true});
+  }
+  return true;
+}
+function moveSometimeBy(id,delta){
+  const st=state.sometime.find(x=>x.id===id);if(!st)return;
+  moveSometimeTo(id,shiftMonthKey(st.month,delta),
+    '[data-st-move-id="'+id+'"][data-st-move="'+delta+'"]');
+}
+/* 「搬去其他月份」對話框：揀年份＋月份，可跨年（手機／鍵盤適用） */
+let movingStId=null;
+function openSometimeMove(id){
+  const st=state.sometime.find(x=>x.id===id);if(!st)return;
+  movingStId=id;
+  const sel=$("#stMoveMonthSel");
+  if(!sel.options.length)
+    sel.innerHTML=MONTHS.map((m,i)=>'<option value="'+(i+1)+'">'+m+"</option>").join("");
+  const[y,m]=st.month.split("-").map(Number);
+  $("#stMoveYear").value=y;
+  sel.value=m;
+  $("#stMoveSub").textContent="「"+st.title+"」目前在"+monthKeyLabel(st.month)+
+    "的 Sometime。揀新年份與月份：";
+  $("#stMoveErr").textContent="";
+  openDlg("#stMoveDialog");
+  setTimeout(()=>sel.focus(),50);
+}
+function stMoveFieldKey(){
+  const y=+$("#stMoveYear").value,m=+$("#stMoveMonthSel").value;
+  if(!Number.isInteger(y)||y<1900||y>2200||!(m>=1&&m<=12))return null;
+  return y+"-"+pad(m);
+}
+function shiftStMoveFields(delta){
+  const mk=stMoveFieldKey();if(!mk)return;
+  const[y,m]=shiftMonthKey(mk,delta).split("-").map(Number);
+  $("#stMoveYear").value=y;$("#stMoveMonthSel").value=m;
+}
+$("#stMovePrev").addEventListener("click",()=>shiftStMoveFields(-1));
+$("#stMoveNext").addEventListener("click",()=>shiftStMoveFields(1));
+$("#stMoveCancel").addEventListener("click",()=>closeDlg("#stMoveDialog"));
+$("#stMoveForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const mk=stMoveFieldKey();
+  if(!mk){$("#stMoveErr").textContent="請填寫正確年份（1900–2200）與月份。";return}
+  const id=movingStId;
+  closeDlg("#stMoveDialog");
+  moveSometimeTo(id,mk,'[data-st-id="'+id+'"]');
+});
+let editingSt=null;
+function openSometimeEditor(opts){
+  editingSt=opts;
+  const st=opts.id?state.sometime.find(x=>x.id===opts.id):null;
+  $("#stHeading").textContent=st?"編輯 Sometime 事項":"新增 Sometime 事項";
+  $("#stErr").textContent="";
+  $("#stTitle").value=st?st.title:"";
+  $("#stMonth").value=st?st.month:(opts.month||todayStr().slice(0,7));
+  fillCatSelect($("#stCat"),st?st.categoryId:state.categories[0].id);
+  $("#stPlan").value=st?(st.plan||""):"";
+  $("#stRefl").value=st?(st.reflection||""):"";
+  $("#stPrivate").checked=st?!!st.private:false;
+  $("#stDate").value="";
+  $("#stDelete").style.display=st?"":"none";
+  $("#stAssign").style.display=st?"":"none";
+  openDlg("#sometimeDialog");
+  setTimeout(()=>$("#stTitle").focus(),50);
+}
+function readStForm(){
+  if(!$("#stTitle").value.trim())throw new Error("請填寫標題。");
+  if(!isMonthKey($("#stMonth").value))throw new Error("請選擇月份。");
+  return{title:$("#stTitle").value.trim().slice(0,120),month:$("#stMonth").value,
+    categoryId:$("#stCat").value,plan:$("#stPlan").value.slice(0,2000),
+    reflection:$("#stRefl").value.slice(0,2000),private:$("#stPrivate").checked};
+}
+$("#stPrevMonth").addEventListener("click",()=>{
+  if(isMonthKey($("#stMonth").value))
+    $("#stMonth").value=shiftMonthKey($("#stMonth").value,-1);
+});
+$("#stNextMonth").addEventListener("click",()=>{
+  if(isMonthKey($("#stMonth").value))
+    $("#stMonth").value=shiftMonthKey($("#stMonth").value,1);
+});
+$("#sometimeForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  let data;try{data=readStForm()}catch(err){$("#stErr").textContent=err.message;return}
+  let movedTo="";
+  if(editingSt&&editingSt.id){
+    const st=state.sometime.find(x=>x.id===editingSt.id);
+    if(st){if(st.month!==data.month)movedTo=data.month;Object.assign(st,data)}
+  }else state.sometime.push(Object.assign(
+    {id:uid(),focus:false,location:""},data));
+  save();closeDlg("#sometimeDialog");
+  if(movedTo&&view.mode==="quarter"){
+    view.year=+movedTo.slice(0,4);view.anchor=movedTo+"-15";
+  }else if(movedTo&&view.year!==+movedTo.slice(0,4)){
+    view.mode="year";view.year=+movedTo.slice(0,4);
+    view.anchor=view.year+"-01-15";
+  }
+  render();
+  toast(movedTo?"已將「"+data.title+"」搬去"+monthKeyLabel(movedTo)+
+    "的 Sometime（仍未定日期）":"Sometime 事項已儲存");
+});
+$("#stCancel").addEventListener("click",()=>closeDlg("#sometimeDialog"));
+$("#stDelete").addEventListener("click",()=>{
+  if(!editingSt||!editingSt.id)return;
+  state.sometime=state.sometime.filter(x=>x.id!==editingSt.id);
+  save();closeDlg("#sometimeDialog");render();toast("已刪除");
+});
+$("#stAssign").addEventListener("click",()=>{
+  const d=$("#stDate").value;
+  if(!isDateStr(d)){$("#stErr").textContent="請先選擇要指定的日期。";return}
+  let data;try{data=readStForm()}catch(err){$("#stErr").textContent=err.message;return}
+  const st=editingSt&&editingSt.id?
+    state.sometime.find(x=>x.id===editingSt.id):null;
+  state.events.push({id:uid(),title:data.title,start:d,end:d,categoryId:data.categoryId,
+    location:(st&&st.location)||"",private:data.private,
+    focus:!!(st&&st.focus),milestone:false,plan:data.plan,
+    reflection:data.reflection,recurrence:null,exceptions:[],goalId:""});
+  state.sometime=state.sometime.filter(x=>x.id!==editingSt.id);
+  save();closeDlg("#sometimeDialog");render();toast("已加入日曆："+d);
+});
+
+/* ================= 農曆紀念日編輯 ================= */
+let editingLunar=null; /* {id,occSolar} 或 {} */
+function fillLunarSelects(){
+  if(!$("#luMonth").options.length){
+    $("#luMonth").innerHTML=LUNAR_MONTHS.map((m,i)=>
+      '<option value="'+(i+1)+'">'+m+"</option>").join("");
+    $("#luDay").innerHTML=LUNAR_DAYS.map((d,i)=>
+      '<option value="'+(i+1)+'">'+d+"</option>").join("");
+  }
+}
+function readLunarForm(requireTitle){
+  const title=$("#luTitle").value.trim().slice(0,120);
+  if(requireTitle&&!title)throw new Error("請填寫名稱（例如「媽媽農曆生日」）。");
+  const month=+$("#luMonth").value,day=+$("#luDay").value;
+  if(!(month>=1&&month<=12&&day>=1&&day<=30))
+    throw new Error("農曆月份或日子不正確。");
+  const syRaw=$("#luStartYear").value.trim();
+  let startYear=null;
+  if(syRaw){
+    startYear=+syRaw;
+    if(!Number.isInteger(startYear)||startYear<1900||startYear>2100)
+      throw new Error("起始年份請填 1900 至 2100 之間的農曆年，或留空。");
+  }
+  return{title:title||"農曆紀念日",type:$("#luType").value,
+    categoryId:$("#luCat").value,month,day,isLeap:$("#luLeap").checked,
+    leapFallback:$("#luLeapFallback").value,
+    day30Fallback:$("#luDay30Fallback").value,
+    startYear,remindDays:+$("#luRemind").value,
+    private:$("#luPrivate").checked,note:$("#luNote").value.slice(0,2000)};
+}
+function updateLunarPreview(){
+  $("#luLeapFallback").disabled=!$("#luLeap").checked;
+  $("#luDay30Fallback").disabled=+$("#luDay").value!==30;
+  let ann;
+  try{ann=readLunarForm(false)}
+  catch(err){$("#luPreview").textContent=err.message;return}
+  const curLy=lunarOf(todayStr()).year;
+  const lines=[curLy,curLy+1].map(ly=>{
+    const occ=resolveLunarAnniversary(ann,ly);
+    if(!occ)return ly+" 農曆年：起始年份之前，不顯示";
+    if(occ.skipped)return ly+" 農曆年："+occ.note;
+    return ly+" 農曆年（"+occ.lunarText+"）："+dateLabel(occ.solar)+
+      (occ.ageLabel?" · "+occ.ageLabel:"")+
+      (occ.adjustedNote?" · ※ "+occ.adjustedNote:"");
+  });
+  $("#luPreview").innerHTML="<b>換算預覽</b><br>"+lines.map(esc).join("<br>")+
+    (ann.remindDays?'<br><span class="hint">另會在每次日期前 '+ann.remindDays+
+      " 日顯示淡色提示標記（沒有推送通知，請留意「即將到來」清單）。</span>":"");
+}
+function openLunarEditor(opts){
+  opts=opts||{};editingLunar=opts;
+  fillLunarSelects();
+  const ann=opts.id?state.lunarAnniversaries.find(a=>a.id===opts.id):null;
+  $("#luHeading").textContent=ann?"農曆紀念日詳情與編輯":"新增農曆紀念日";
+  $("#luErr").textContent="";$("#luLookupNote").textContent=
+    "不知道農曆日期？揀一個西曆日期（例如出生當日），系統會自動填入對應的農曆月／日／閏月；生日與忌日亦會填入起始農曆年（可自行清除）。";
+  $("#luSolarLookup").value="";
+  const todayLunar=lunarOf(todayStr());
+  $("#luTitle").value=ann?ann.title:"";
+  $("#luType").value=ann?ann.type:"birthday";
+  fillCatSelect($("#luCat"),ann?ann.categoryId:
+    (state.categories.find(c=>c.id==="family")?"family":state.categories[0].id));
+  $("#luMonth").value=ann?ann.month:todayLunar.month;
+  $("#luDay").value=ann?ann.day:todayLunar.day;
+  $("#luLeap").checked=ann?!!ann.isLeap:todayLunar.isLeap;
+  $("#luLeapFallback").value=ann?ann.leapFallback:"regular";
+  $("#luDay30Fallback").value=ann?ann.day30Fallback:"prev";
+  $("#luStartYear").value=ann&&ann.startYear?ann.startYear:"";
+  $("#luRemind").value=ann?String(ann.remindDays||0):"0";
+  $("#luPrivate").checked=ann?!!ann.private:false;
+  $("#luNote").value=ann?(ann.note||""):"";
+  $("#luDelete").style.display=ann?"":"none";
+  const detail=$("#luDetail");
+  if(ann&&opts.occSolar){
+    let occ=null;
+    for(let ly=parse(opts.occSolar).getFullYear()-2;
+        ly<=parse(opts.occSolar).getFullYear()+1&&!occ;ly++){
+      const o=resolveLunarAnniversary(ann,ly);
+      if(o&&!o.skipped&&o.solar===opts.occSolar)occ=o;
+    }
+    detail.hidden=false;
+    detail.innerHTML="<b>"+esc(ann.title)+"</b>（"+esc(LUNAR_TYPES[ann.type])+"）<br>"+
+      esc(lunarDateText(ann.month,ann.day,ann.isLeap))+" · 今年西曆："+
+      esc(dateLabel(opts.occSolar))+
+      (occ&&occ.ageLabel?" · "+esc(occ.ageLabel):"")+
+      (occ&&occ.adjustedNote?'<br><span style="color:var(--warn);font-weight:700">※ '+
+        esc(occ.adjustedNote)+"</span>":"")+
+      (ann.note?"<br>備註："+esc(ann.note):"");
+  }else detail.hidden=true;
+  updateLunarPreview();
+  openDlg("#lunarDialog");
+  setTimeout(()=>$("#luTitle").focus(),50);
+}
+["luTitle","luType","luCat","luMonth","luDay","luLeap","luLeapFallback",
+ "luDay30Fallback","luStartYear","luRemind","luPrivate"].forEach(id=>{
+  $("#"+id).addEventListener("change",updateLunarPreview);
+  $("#"+id).addEventListener("input",updateLunarPreview);
+});
+$("#luSolarLookup").addEventListener("change",e=>{
+  const v=e.target.value;
+  if(!isDateStr(v))return;
+  if(v<"1900-01-31"||v>"2100-12-31"){
+    $("#luLookupNote").textContent="反查只支援 1900-01-31 至 2100-12-31 之間的西曆日期。";
+    return;
+  }
+  const l=lunarOf(v);
+  $("#luMonth").value=l.month;$("#luDay").value=l.day;$("#luLeap").checked=l.isLeap;
+  let extra="";
+  if(( $("#luType").value==="birthday"||$("#luType").value==="memorial")
+      &&!$("#luStartYear").value.trim()){
+    $("#luStartYear").value=l.year;
+    extra="，並已填入起始農曆年 "+l.year+"（不需要可清除）";
+  }
+  $("#luLookupNote").textContent="西曆 "+dateLabel(v)+" 是農曆 "+l.year+" 年"+
+    (l.isLeap?"閏":"")+LUNAR_MONTHS[l.month-1]+LUNAR_DAYS[l.day-1]+
+    "，已填入月／日／閏月"+extra+"。";
+  updateLunarPreview();
+});
+$("#lunarForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  let data;try{data=readLunarForm(true)}
+  catch(err){$("#luErr").textContent=err.message;return}
+  let ann,isNew=false;
+  if(editingLunar&&editingLunar.id){
+    ann=state.lunarAnniversaries.find(a=>a.id===editingLunar.id);
+    if(!ann)return;
+    Object.assign(ann,data);
+  }else{
+    ann=Object.assign({id:uid()},data);isNew=true;
+    state.lunarAnniversaries.push(ann);
+  }
+  const next=nextLunarOccurrence(ann,todayStr());
+  if(isNew&&next){view.mode="year";view.year=parse(next.solar).getFullYear();
+    view.anchor=next.solar;}
+  save();closeDlg("#lunarDialog");render();
+  toast("農曆紀念日已儲存"+(next?"，下次是 "+dateLabel(next.solar):""));
+});
+$("#luCancel").addEventListener("click",()=>closeDlg("#lunarDialog"));
+$("#luDelete").addEventListener("click",()=>{
+  if(!editingLunar||!editingLunar.id)return;
+  const ann=state.lunarAnniversaries.find(a=>a.id===editingLunar.id);
+  if(!ann)return;
+  askConfirm("確定刪除農曆紀念日「"+ann.title+"」？每年顯示的標記將一併移除。",()=>{
+    state.lunarAnniversaries=state.lunarAnniversaries.filter(a=>a.id!==ann.id);
+    save();closeDlg("#lunarDialog");render();toast("農曆紀念日已刪除");
+  });
+});
+$("#addLunarBtn").addEventListener("click",()=>openLunarEditor({}));
+$("#addLunarBtn2").addEventListener("click",()=>openLunarEditor({}));
+document.querySelector(".lunar-upcoming").addEventListener("click",e=>{
+  const btn=e.target.closest("[data-lunar-edit]");if(!btn)return;
+  openLunarEditor({id:btn.dataset.lunarEdit,occSolar:btn.dataset.occ||""});
+});
+
+/* ================= 分類 ================= */
+$("#catBar").addEventListener("click",e=>{
+  if(e.target.closest("#manageCatBtn")){renderCatEditor();openDlg("#catDialog");return}
+  const chip=e.target.closest("[data-cat-toggle]");if(!chip)return;
+  const cat=catById(chip.dataset.catToggle);
+  if(e.ctrlKey||e.metaKey){
+    state.categories.forEach(c=>c.visible=(c.id===cat.id));
+  }else cat.visible=!cat.visible;
+  save();render();
+});
+function patternOptions(val){
+  return PATTERNS.map(p=>'<option value="'+p[0]+'"'+(p[0]===val?" selected":"")+">"+p[1]+"</option>").join("");
+}
+function renderCatEditor(){
+  $("#newCatPattern").innerHTML=patternOptions("solid");
+  $("#catErr").textContent="";
+  $("#catList").innerHTML=state.categories.map(c=>
+    '<div class="cat-edit-row" data-cat-row="'+esc(c.id)+'">'+
+    '<input type="text" value="'+esc(c.name)+'" maxlength="20" data-cat-name aria-label="分類名稱">'+
+    '<input type="color" value="'+c.color+'" data-cat-color aria-label="分類顏色">'+
+    '<select data-cat-pattern aria-label="分類圖案">'+patternOptions(c.pattern)+"</select>"+
+    '<button class="btn small danger" data-cat-delete="'+esc(c.id)+'">刪除</button></div>').join("");
+  $$("#catList [data-cat-row]").forEach(row=>{
+    const cat=catById(row.dataset.catRow);
+    row.querySelector("[data-cat-name]").addEventListener("change",e=>{
+      if(e.target.value.trim())cat.name=e.target.value.trim().slice(0,20);
+      save();render();});
+    row.querySelector("[data-cat-color]").addEventListener("input",e=>{
+      cat.color=e.target.value;save();render();});
+    row.querySelector("[data-cat-pattern]").addEventListener("change",e=>{
+      cat.pattern=e.target.value;save();render();});
+  });
+  $$("#catList [data-cat-delete]").forEach(btn=>btn.addEventListener("click",()=>{
+    if(state.categories.length<=1){$("#catErr").textContent="至少要保留一個分類。";return}
+    const id=btn.dataset.catDelete;
+    askConfirm("刪除分類「"+catById(id).name+"」？其事項會移至第一個分類。",()=>{
+      state.categories=state.categories.filter(c=>c.id!==id);
+      const first=state.categories[0].id;
+      state.events.forEach(ev=>{if(ev.categoryId===id)ev.categoryId=first});
+      state.sometime.forEach(st=>{if(st.categoryId===id)st.categoryId=first});
+      state.lunarAnniversaries.forEach(a=>{if(a.categoryId===id)a.categoryId=first});
+      save();renderCatEditor();render();});
+  }));
+}
+$("#addCatConfirm").addEventListener("click",()=>{
+  const name=$("#newCatName").value.trim();
+  if(!name){$("#catErr").textContent="請填寫新分類名稱。";return}
+  state.categories.push({id:uid(),name:name.slice(0,20),
+    color:$("#newCatColor").value,pattern:$("#newCatPattern").value,visible:true});
+  $("#newCatName").value="";save();renderCatEditor();render();toast("分類已新增");
+});
+$("#catClose").addEventListener("click",()=>closeDlg("#catDialog"));
+
+/* ================= 工具列 ================= */
+$$(".tabs [data-view]").forEach(b=>b.addEventListener("click",()=>{
+  view.mode=b.dataset.view;
+  if(view.mode!=="year"){
+    const inYear=view.anchor.startsWith(view.year+"-");
+    if(!inYear)view.anchor=view.year+"-01-15";
+  }
+  render();
+}));
+function shiftPeriod(dir){
+  if(view.mode==="year"){view.year+=dir;view.anchor=view.year+"-01-15"}
+  else if(view.mode==="week")view.anchor=addDays(view.anchor,7*dir);
+  else if(view.mode==="month"){
+    const d=parse(view.anchor);
+    view.anchor=fmt(new Date(d.getFullYear(),d.getMonth()+dir,15));
+  }else{
+    const d=parse(view.anchor);
+    view.anchor=fmt(new Date(d.getFullYear(),d.getMonth()+3*dir,15));
+  }
+  view.year=parse(view.anchor).getFullYear();
+  if(view.mode==="year")view.year=parse(view.anchor).getFullYear();
+  render();
+}
+$("#prevBtn").addEventListener("click",()=>shiftPeriod(-1));
+$("#nextBtn").addEventListener("click",()=>shiftPeriod(1));
+$("#todayBtn").addEventListener("click",()=>{
+  view.anchor=todayStr();view.year=new Date().getFullYear();render();
+  const el=calEl.querySelector('[data-date="'+todayStr()+'"]');
+  if(el)el.scrollIntoView({block:"center",inline:"center",behavior:"smooth"});
+});
+$("#addBtn").addEventListener("click",()=>openEventEditor({start:todayStr(),end:todayStr()}));
+$("#modeSelect").addEventListener("change",e=>{state.settings.mode=e.target.value;save();render()});
+$("#themeSelect").addEventListener("change",e=>{state.settings.theme=e.target.value;save();render()});
+$("#intentionText").addEventListener("input",e=>{
+  const v=state.intentions[view.year]||{intention:"",reflection:""};
+  v.intention=e.target.value;state.intentions[view.year]=v;save();});
+$("#reflectionText").addEventListener("input",e=>{
+  const v=state.intentions[view.year]||{intention:"",reflection:""};
+  v.reflection=e.target.value;state.intentions[view.year]=v;save();});
+
+/* ================= 資料：匯出／匯入／示範／清除 ================= */
+$("#exportBtn").addEventListener("click",()=>{
+  const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="gogoals-"+todayStr()+".json";
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  toast("已匯出 JSON（不包含 API key）");
+});
+$("#importBtn").addEventListener("click",()=>$("#importFile").click());
+$("#importFile").addEventListener("change",e=>{
+  const file=e.target.files[0];e.target.value="";
+  if(!file)return;
+  file.text().then(text=>{
+    let imported;
+    try{imported=sanitizeState(JSON.parse(text))}
+    catch(err){toast("匯入失敗：檔案不是有效的日曆 JSON。");return}
+    askConfirm("匯入將取代目前所有本地資料（"+imported.events.length+" 項事項、"+
+      imported.lunarAnniversaries.length+" 個農曆紀念日、"+
+      imported.categories.length+" 個分類）。確定繼續？",()=>{
+      state=imported;save();render();toast("匯入完成");
+    });
+  }).catch(()=>toast("匯入失敗：無法讀取檔案。"));
+});
+$("#privacyBtn").addEventListener("click",()=>openDlg("#privacyDialog"));
+$("#privacyBtn2").addEventListener("click",()=>openDlg("#privacyDialog"));
+$("#privacyClose").addEventListener("click",()=>closeDlg("#privacyDialog"));
+$("#demoBtn").addEventListener("click",()=>{
+  const y=view.year;
+  const demo=[
+    {title:"示範：產品開發衝刺",start:y+"-02-02",end:y+"-02-27",categoryId:"work",focus:true,plan:"示範事項，可自由刪除。"},
+    {title:"示範：馬拉松基礎期",start:y+"-02-09",end:y+"-03-22",categoryId:"health",plan:"與工作事項平行顯示，自動分 lane。"},
+    {title:"示範：日本旅行",start:y+"-02-16",end:y+"-02-23",categoryId:"travel",location:"京都"},
+    {title:"示範：每週團隊會議",start:y+"-01-05",end:y+"-01-05",categoryId:"work",
+      recurrence:{freq:"weekly",until:y+"-03-30"}},
+    {title:"示範：跨月寫作計劃",start:y+"-03-20",end:y+"-04-18",categoryId:"learn"},
+    {title:"示範：家庭聚會",start:y+"-04-05",end:y+"-04-06",categoryId:"family"}
+  ];
+  for(const d of demo)state.events.push(Object.assign(
+    {id:uid(),location:"",private:false,focus:false,milestone:false,plan:"",
+     reflection:"",recurrence:null,exceptions:[],goalId:""},d));
+  state.sometime.push({id:uid(),title:"示範：想學攝影",month:y+"-05",categoryId:"learn",plan:"未定日期先放 Sometime。"});
+  state.lunarAnniversaries.push({id:uid(),title:"示範：媽媽農曆生日",type:"birthday",
+    month:8,day:15,isLeap:false,leapFallback:"regular",day30Fallback:"prev",
+    categoryId:"family",startYear:null,remindDays:7,private:false,
+    note:"示範農曆紀念日（農曆八月十五），每年自動換算，可自由刪除。"});
+  save();render();toast("已載入示範事項（可逐項刪除）");
+});
+$("#clearBtn").addEventListener("click",()=>{
+  askConfirm("確定清除所有本地資料？事項、分類、意向與目標將全部刪除，此操作不能還原。建議先匯出備份。",()=>{
+    state=defaultState();
+    if(storageOK){try{localStorage.removeItem(STORE_KEY)}catch(e){}}
+    save();render();toast("本地資料已清除");
+  });
+});
+
+/* ================= 列印 ================= */
+$("#printBtn").addEventListener("click",()=>{
+  $("#prCats").innerHTML=state.categories.map(c=>
+    '<label class="check"><input type="checkbox" data-pr-cat="'+esc(c.id)+'" checked> '+esc(c.name)+"</label>").join("");
+  openDlg("#printDialog");
+});
+$("#prCancel").addEventListener("click",()=>closeDlg("#printDialog"));
+function applyPrintOptions(){
+  const paper=$("#prPaper").value;
+  $("#pageStyle").textContent="@page{size:"+paper+" landscape;margin:8mm}";
+  document.body.classList.toggle("print-bw",$("#prColor").value==="bw");
+  const cats=new Set($$("[data-pr-cat]:checked").map(x=>x.dataset.prCat));
+  printFilter={cats,blank:$("#prBlank").checked};
+  const prevMode=view.mode;view.mode="year";render();view.mode=prevMode;
+  $$(".tabs [data-view]").forEach(b=>b.setAttribute("aria-selected",b.dataset.view===view.mode));
+}
+function clearPrintOptions(){
+  printFilter=null;document.body.classList.remove("print-bw","print-preview");render();
+}
+$("#prPreview").addEventListener("click",()=>{
+  applyPrintOptions();closeDlg("#printDialog");
+  document.body.classList.add("print-preview");
+  window.scrollTo({top:0,behavior:"smooth"});
+});
+$("#printExitBtn").addEventListener("click",clearPrintOptions);
+window.addEventListener("afterprint",()=>{
+  if(!document.body.classList.contains("print-preview"))clearPrintOptions();
+});
+
+/* ================= AI 目標規劃 ================= */
+const AI_CFG_KEY="linear-gantt-calendar:ai-config";
+const AI_KEY_SESSION="linear-gantt-calendar:ai-key";
+const AI_KEY_LOCAL="linear-gantt-calendar:ai-key-remembered";
+const PROVIDERS={
+  openai:{label:"OpenAI",model:"gpt-4o-mini",url:"https://api.openai.com/v1/chat/completions"},
+  openrouter:{label:"OpenRouter",model:"openai/gpt-4o-mini",url:"https://openrouter.ai/api/v1/chat/completions"},
+  gemini:{label:"Google Gemini",model:"gemini-2.0-flash",url:""},
+  custom:{label:"自訂服務",model:"",url:""}
+};
+let aiPreviewData=null; /* {goalName,type,targetDate,tasks,replanGoalId} */
+function loadAiConfig(){
+  let cfg={provider:"openai",model:"",endpoint:""};
+  try{const raw=localStorage.getItem(AI_CFG_KEY);if(raw)cfg=Object.assign(cfg,JSON.parse(raw))}catch(e){}
+  $("#aiProvider").value=PROVIDERS[cfg.provider]?cfg.provider:"openai";
+  $("#aiModel").value=cfg.model||PROVIDERS[$("#aiProvider").value].model;
+  $("#aiEndpoint").value=cfg.endpoint||"";
+  let key="";
+  try{key=sessionStorage.getItem(AI_KEY_SESSION)||localStorage.getItem(AI_KEY_LOCAL)||""}catch(e){}
+  $("#aiKey").value=key;
+  try{$("#aiRemember").checked=!!localStorage.getItem(AI_KEY_LOCAL)}catch(e){}
+  syncAiProviderUI();updateAiKeyState();updateDisclosure();
+}
+function saveAiConfig(){
+  try{localStorage.setItem(AI_CFG_KEY,JSON.stringify({
+    provider:$("#aiProvider").value,model:$("#aiModel").value.trim(),
+    endpoint:$("#aiEndpoint").value.trim()}))}catch(e){}
+  const key=$("#aiKey").value.trim();
+  try{
+    if($("#aiRemember").checked&&key){localStorage.setItem(AI_KEY_LOCAL,key);sessionStorage.removeItem(AI_KEY_SESSION)}
+    else if(key){sessionStorage.setItem(AI_KEY_SESSION,key);localStorage.removeItem(AI_KEY_LOCAL)}
+    else{sessionStorage.removeItem(AI_KEY_SESSION);localStorage.removeItem(AI_KEY_LOCAL)}
+  }catch(e){}
+  updateAiKeyState();
+}
+function updateAiKeyState(){
+  const has=!!$("#aiKey").value.trim();
+  $("#aiKeyState").textContent=has
+    ?($("#aiRemember").checked?"已設定，將記住在本機":"已設定，只保留今次使用")
+    :"尚未設定 key（可用本機範本預覽流程）";
+}
+function syncAiProviderUI(){
+  const p=$("#aiProvider").value;
+  $("#aiEndpointWrap").hidden=p!=="custom";
+  if(!$("#aiModel").value.trim())$("#aiModel").value=PROVIDERS[p].model;
+  $("#aiModel").placeholder=p==="custom"?"填寫你的模型名稱":"例如 "+PROVIDERS[p].model;
+}
+$("#aiProvider").addEventListener("change",()=>{
+  $("#aiModel").value=PROVIDERS[$("#aiProvider").value].model;
+  syncAiProviderUI();saveAiConfig();});
+["aiModel","aiEndpoint","aiKey"].forEach(id=>
+  $("#"+id).addEventListener("change",saveAiConfig));
+$("#aiRemember").addEventListener("change",saveAiConfig);
+$("#aiClearKey").addEventListener("click",()=>{
+  $("#aiKey").value="";$("#aiRemember").checked=false;saveAiConfig();toast("API key 已清除");});
+function existingSummary(start,end){
+  return expandedIn(start,end,{ignoreCatFilter:true,excludeLunar:true}).slice(0,100)
+    .map(i=>i.instStart+" 至 "+i.instEnd+"："+i.title).join("\n");
+}
+function updateDisclosure(){
+  const inc=$("#goalInclude").checked;
+  $("#aiDisclosure").textContent=inc
+    ?"已勾選：生成時會將目標期間現有事項的標題與日期（最多 100 項）一併傳給你選擇的 AI 服務商，讓它避開衝突。計劃、回顧與私人備註不會傳送。"
+    :"未勾選：只會傳送上方目標資料，不會傳送你現有的日曆事項。";
+}
+$("#goalInclude").addEventListener("change",updateDisclosure);
+function openAi(replanGoalId){
+  loadAiConfig();
+  if(!$("#goalStart").value)$("#goalStart").value=todayStr();
+  if(!$("#goalTarget").value)$("#goalTarget").value=addDays(todayStr(),112);
+  $("#replanGoal").innerHTML=state.goals.length
+    ?state.goals.map(g=>'<option value="'+esc(g.id)+'">'+esc(g.name)+"</option>").join("")
+    :'<option value="">（尚未有目標）</option>';
+  if(replanGoalId)$("#replanGoal").value=replanGoalId;
+  $("#aiStatus").textContent="";
+  openDlg("#aiDialog");
+}
+$("#aiBtn").addEventListener("click",()=>openAi());
+$("#aiClose").addEventListener("click",()=>closeDlg("#aiDialog"));
+$("#goalsBox").addEventListener("click",e=>{
+  const rp=e.target.closest("[data-goal-replan]");
+  if(rp){openAi(rp.dataset.goalReplan);return}
+  const del=e.target.closest("[data-goal-delete]");
+  if(del){
+    const g=state.goals.find(x=>x.id===del.dataset.goalDelete);if(!g)return;
+    askConfirm("刪除目標「"+g.name+"」及它在日曆上的所有任務？",()=>{
+      state.events=state.events.filter(ev=>ev.goalId!==g.id);
+      state.goals=state.goals.filter(x=>x.id!==g.id);
+      save();render();toast("目標計劃已刪除");});
+  }
+});
+function readGoalForm(){
+  const name=$("#goalName").value.trim();
+  const start=$("#goalStart").value,target=$("#goalTarget").value;
+  if(!name)throw new Error("請填寫目標名稱。");
+  if(!isDateStr(start)||!isDateStr(target))throw new Error("請選擇開始與目標日期。");
+  if(target<=start)throw new Error("目標日期必須在開始日期之後。");
+  if(diffDays(start,target)>730)throw new Error("計劃期間太長（超過兩年），請縮短或分階段規劃。");
+  return{name,type:$("#goalType").value,start,target,
+    exp:$("#goalExp").value,base:$("#goalBase").value.trim().slice(0,1000),
+    days:Math.min(7,Math.max(1,+$("#goalDays").value||4)),
+    time:$("#goalTime").value.trim().slice(0,80),
+    limits:$("#goalLimits").value.trim().slice(0,1000),
+    include:$("#goalInclude").checked};
+}
+const EXP_LABEL={beginner:"初學者／接近零基礎",some:"有少量經驗",intermediate:"中等經驗",advanced:"經驗豐富"};
+const TYPE_LABEL={marathon:"馬拉松／跑步",exam:"考試",language:"學語言",book:"寫書／創作",product:"產品推出",custom:"自訂目標"};
+function buildPrompt(goal,extra){
+  let p="你是一位謹慎的目標規劃教練。請用繁體中文（香港用語）為用戶規劃以下目標。\n"+
+  "目標名稱："+goal.name+"\n類型："+TYPE_LABEL[goal.type]+"\n開始日期："+goal.start+
+  "\n目標日期："+goal.target+"\n經驗程度："+EXP_LABEL[goal.exp]+
+  "\n現況基線："+(goal.base||"未提供")+"\n每週可用日數："+goal.days+
+  "\n每次可用時間："+(goal.time||"未提供")+"\n限制："+(goal.limits||"無")+"\n";
+  if(goal.include){
+    const s=existingSummary(goal.start,goal.target);
+    if(s)p+="用戶期間已有事項（請避開或減輕衝突）：\n"+s+"\n";
+  }
+  if(extra)p+=extra+"\n";
+  p+="要求：\n"+
+  "1. 先評估可行性。若時間太趕或經驗明顯不足，feasibility 必須明確警告並建議調整目標或日期，不可盲目安排高風險計劃。\n"+
+  "2. 計劃要分階段；若是馬拉松，必須包含基礎期、增量期、巔峰期、減量期（taper）、比賽日與恢復安排，並按經驗調節每週增量（一般不超過一成），包含休息日與里程碑。其他目標也要有循序漸進的階段、休息與里程碑。\n"+
+  "3. tasks 以週或階段為單位（不要逐日列出每一課），總數不超過 80 項；每項 title 簡潔，plan 寫明該段時間的具體安排。\n"+
+  "4. 所有日期用 YYYY-MM-DD，start 不可晚於 end，任務應在開始日期與目標日期之間（恢復期可略為超出目標日期）。\n"+
+  "5. 只回傳 JSON，不要任何其他文字或 markdown，格式如下：\n"+
+  '{"summary":"計劃概要","feasibility":"可行性評估","warnings":["警告"],"phases":[{"name":"階段名","start":"YYYY-MM-DD","end":"YYYY-MM-DD","focus":"重點"}],'+
+  '"tasks":[{"title":"任務","start":"YYYY-MM-DD","end":"YYYY-MM-DD","plan":"具體安排","milestone":false}]}';
+  return p;
+}
+function validateAiPlan(raw,goal){
+  if(!raw||typeof raw!=="object"||!Array.isArray(raw.tasks))
+    throw new Error("AI 回覆格式不正確（缺少 tasks），請重試或更換模型。");
+  const tasks=[];
+  for(const t of raw.tasks.slice(0,120)){
+    if(!t||!isDateStr(t.start)||!isDateStr(t.end)||t.end<t.start)continue;
+    if(t.start<addDays(goal.start,-14)||t.end>addDays(goal.target,60))continue;
+    const title=clampStr(t.title,80).trim();if(!title)continue;
+    tasks.push({title,start:t.start,end:t.end,
+      plan:clampStr(t.plan,2000),milestone:!!t.milestone,include:true});
+  }
+  if(!tasks.length)throw new Error("AI 回覆中沒有有效任務（日期可能超出範圍），請調整目標後重試。");
+  tasks.sort((a,b)=>a.start<b.start?-1:1);
+  return{
+    summary:clampStr(raw.summary,2000),feasibility:clampStr(raw.feasibility,1000),
+    warnings:Array.isArray(raw.warnings)?raw.warnings.slice(0,10).map(w=>clampStr(w,300)):[ ],
+    phases:Array.isArray(raw.phases)?raw.phases.slice(0,12).map(ph=>({
+      name:clampStr(ph&&ph.name,60),
+      start:isDateStr(ph&&ph.start)?ph.start:"",end:isDateStr(ph&&ph.end)?ph.end:"",
+      focus:clampStr(ph&&ph.focus,300)})):[],
+    tasks};
+}
+async function callAi(prompt){
+  saveAiConfig();
+  const provider=$("#aiProvider").value;
+  const model=$("#aiModel").value.trim();
+  const key=$("#aiKey").value.trim();
+  if(!key)throw new Error("尚未設定 API key。請在上方貼上你自己的 key，或先用本機範本預覽流程。");
+  if(!model)throw new Error("請填寫模型名稱。");
+  let url,headers={"Content-Type":"application/json"},body;
+  if(provider==="gemini"){
+    url="https://generativelanguage.googleapis.com/v1beta/models/"+
+      encodeURIComponent(model)+":generateContent";
+    headers["x-goog-api-key"]=key;
+    body={contents:[{parts:[{text:prompt}]}],
+      generationConfig:{temperature:0.4,responseMimeType:"application/json"}};
+  }else{
+    if(provider==="custom"){
+      url=$("#aiEndpoint").value.trim();
+      let u;try{u=new URL(url)}catch(e){throw new Error("自訂 endpoint 網址格式不正確。")}
+      const local=["localhost","127.0.0.1"].includes(u.hostname);
+      if(u.protocol!=="https:"&&!(local&&u.protocol==="http:"))
+        throw new Error("自訂 endpoint 必須使用 https（localhost 可用 http）。");
+    }else url=PROVIDERS[provider].url;
+    headers.Authorization="Bearer "+key;
+    if(provider==="openrouter")headers["X-Title"]="GoGoals";
+    body={model,temperature:0.4,messages:[
+      {role:"system",content:"你只回傳 JSON。"},
+      {role:"user",content:prompt}]};
+    if(provider!=="custom")body.response_format={type:"json_object"};
+  }
+  const ctrl=new AbortController();
+  const timer=setTimeout(()=>ctrl.abort(),90000);
+  let res;
+  try{
+    res=await fetch(url,{method:"POST",headers,body:JSON.stringify(body),signal:ctrl.signal});
+  }catch(e){
+    clearTimeout(timer);
+    if(e.name==="AbortError")throw new Error("AI 服務回應逾時，請稍後重試。");
+    throw new Error("無法連接 AI 服務（網絡問題，或服務商不允許瀏覽器直接呼叫／CORS）。請檢查網絡與 endpoint 設定。");
+  }
+  clearTimeout(timer);
+  const text=await res.text();
+  if(!res.ok){
+    if(res.status===401||res.status===403)
+      throw new Error("API key 無效或沒有權限（"+res.status+"），請檢查 key 與模型名稱。");
+    if(res.status===429)
+      throw new Error("已達服務商額度或速率上限（429），請稍後再試或檢查帳戶額度。");
+    let detail="";
+    try{const j=JSON.parse(text);detail=clampStr(j.error&&(j.error.message||j.error)||"",200)}catch(e){}
+    throw new Error("AI 服務回傳錯誤（"+res.status+"）"+(detail?"："+detail:"")+"，請稍後重試。");
+  }
+  let data;try{data=JSON.parse(text)}catch(e){throw new Error("AI 回覆不是有效 JSON，請重試。")}
+  let content="";
+  if(provider==="gemini"){
+    const parts=data.candidates&&data.candidates[0]&&data.candidates[0].content&&
+      data.candidates[0].content.parts;
+    content=parts?parts.map(p=>p.text||"").join(""):"";
+  }else{
+    content=data.choices&&data.choices[0]&&data.choices[0].message
+      ?data.choices[0].message.content||"":"";
+  }
+  content=String(content).replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/,"").trim();
+  try{return JSON.parse(content)}
+  catch(e){throw new Error("AI 回覆內容無法解析為計劃 JSON，請重試或更換模型。")}
+}
+
+function showAiPreview(plan,meta){
+  aiPreviewData=Object.assign({},meta,{tasks:plan.tasks});
+  $("#aiPreview").hidden=false;
+  $("#aiPreviewErr").textContent="";
+  const feas=$("#aiFeasibility");
+  feas.textContent=plan.feasibility||"已生成計劃";
+  feas.className="badge"+(/不可行|太趕|風險高|不建議/.test(plan.feasibility||"")?"":" ok");
+  $("#aiSummary").textContent=plan.summary||"";
+  $("#aiWarnings").innerHTML=plan.warnings.map(w=>"<li>"+esc(w)+"</li>").join("");
+  $("#aiPhases").innerHTML=plan.phases.length
+    ?"<b>階段</b>"+plan.phases.map(ph=>'<div class="goal-row"><div class="g"><b>'+esc(ph.name)+
+      "</b><span>"+esc(ph.start)+" 至 "+esc(ph.end)+(ph.focus?" · "+esc(ph.focus):"")+"</span></div></div>").join("")
+    :"";
+  fillCatSelect($("#aiPreviewCat"),
+    meta.type==="marathon"&&(state.categories.find(c=>c.id==="health")?"health":state.categories[0].id));
+  $("#aiModeWrap").hidden=!meta.replanGoalId;
+  $("#aiTasks").innerHTML=plan.tasks.map((t,i)=>
+    '<div class="ai-task-row" data-ai-row="'+i+'">'+
+    '<input type="checkbox" data-ai-include checked aria-label="包含此任務">'+
+    '<span><input type="text" data-ai-title value="'+esc(t.title)+'" maxlength="80" style="width:100%" aria-label="任務標題">'+
+    (t.milestone?'<span class="ms">◆ 里程碑</span>':"")+
+    (t.plan?'<span class="hint" style="display:block">'+esc(t.plan)+"</span>":"")+"</span>"+
+    '<input type="date" data-ai-start value="'+t.start+'" aria-label="開始日期">'+
+    '<input type="date" data-ai-end value="'+t.end+'" aria-label="結束日期">'+
+    '<button class="btn small danger" data-ai-del aria-label="刪除此任務">✕</button></div>').join("");
+  $$("#aiTasks [data-ai-del]").forEach(btn=>btn.addEventListener("click",()=>{
+    btn.closest("[data-ai-row]").remove();
+  }));
+  $("#aiPreview").scrollIntoView({behavior:"smooth",block:"start"});
+}
+$("#aiCancelPreview").addEventListener("click",()=>{
+  aiPreviewData=null;$("#aiPreview").hidden=true;$("#aiStatus").textContent="已放棄預覽，未有寫入日曆。";});
+$("#aiConfirmAdd").addEventListener("click",()=>{
+  if(!aiPreviewData)return;
+  const rows=$$("#aiTasks [data-ai-row]");
+  const chosen=[];
+  for(const row of rows){
+    if(!row.querySelector("[data-ai-include]").checked)continue;
+    const idx=+row.dataset.aiRow,orig=aiPreviewData.tasks[idx];
+    const title=row.querySelector("[data-ai-title]").value.trim().slice(0,80);
+    const start=row.querySelector("[data-ai-start]").value;
+    const end=row.querySelector("[data-ai-end]").value;
+    if(!title||!isDateStr(start)||!isDateStr(end)||end<start){
+      $("#aiPreviewErr").textContent="有任務的標題或日期不正確，請修正後再確認。";return;
+    }
+    chosen.push({title,start,end,plan:orig.plan,milestone:orig.milestone});
+  }
+  if(!chosen.length){$("#aiPreviewErr").textContent="請至少勾選一項任務。";return}
+  let goalId=aiPreviewData.replanGoalId||"";
+  if(goalId){
+    const mode=(document.querySelector('input[name="aiMode"]:checked')||{}).value;
+    if(mode==="replace"){
+      const today=todayStr();
+      state.events=state.events.filter(ev=>!(ev.goalId===goalId&&ev.start>=today));
+    }
+  }else{
+    goalId=uid();
+    state.goals.push({id:goalId,name:aiPreviewData.goalName,type:aiPreviewData.type,
+      targetDate:aiPreviewData.targetDate,createdAt:todayStr()});
+  }
+  const catId=$("#aiPreviewCat").value;
+  for(const t of chosen){
+    state.events.push({id:uid(),title:t.title,start:t.start,end:t.end,categoryId:catId,
+      location:"",private:false,focus:!!t.milestone,milestone:!!t.milestone,
+      plan:t.plan||"",reflection:"",recurrence:null,exceptions:[],goalId});
+  }
+  const first=chosen[0].start;
+  view.year=parse(first).getFullYear();view.anchor=first;view.mode="year";
+  save();aiPreviewData=null;$("#aiPreview").hidden=true;
+  closeDlg("#aiDialog");render();
+  toast("已加入 "+chosen.length+" 項任務到日曆");
+});
+async function generateWithAi(replan){
+  $("#aiStatus").textContent="";
+  let goal;
+  try{goal=readGoalForm()}catch(err){$("#aiStatus").textContent=err.message;return}
+  let extra="",replanGoalId="";
+  if(replan){
+    replanGoalId=$("#replanGoal").value;
+    const g=state.goals.find(x=>x.id===replanGoalId);
+    if(!g){$("#aiStatus").textContent="尚未有可重新規劃的目標，請先生成並加入一個計劃。";return}
+    goal.name=g.name;goal.type=g.type||goal.type;
+    if(g.targetDate)goal.target=g.targetDate;
+    const remaining=state.events.filter(ev=>ev.goalId===g.id&&ev.end>=todayStr())
+      .map(ev=>ev.start+" 至 "+ev.end+"："+ev.title).join("\n");
+    extra="這是重新規劃。用戶最新情況："+($("#replanNote").value.trim()||"未提供")+
+      "\n原計劃餘下任務：\n"+(remaining||"（無）")+
+      "\n請按最新情況修訂由今天起的餘下計劃，不要重複已完成的部分；如進度落後太多，要明確警告並建議調整目標。";
+    goal.start=todayStr()<goal.target?todayStr():goal.start;
+  }
+  const btn=replan?$("#aiReplanBtn"):$("#aiGenerate");
+  btn.disabled=true;const oldText=btn.textContent;btn.textContent="生成中…";
+  $("#aiStatus").textContent="正在呼叫 "+PROVIDERS[$("#aiProvider").value].label+"，請稍候…";
+  try{
+    const raw=await callAi(buildPrompt(goal,extra));
+    const plan=validateAiPlan(raw,goal);
+    $("#aiStatus").textContent="計劃已生成，請在下方預覽確認。";
+    showAiPreview(plan,{goalName:goal.name,type:goal.type,
+      targetDate:goal.target,replanGoalId});
+  }catch(err){
+    $("#aiStatus").textContent=err.message;
+  }finally{btn.disabled=false;btn.textContent=oldText}
+}
+$("#aiGenerate").addEventListener("click",()=>generateWithAi(false));
+$("#aiReplanBtn").addEventListener("click",()=>generateWithAi(true));
+
+/* 本機範本（不需 key，示範預覽流程；非 AI 生成） */
+$("#aiTemplate").addEventListener("click",()=>{
+  let goal;
+  try{goal=readGoalForm()}catch(err){$("#aiStatus").textContent=err.message;return}
+  const totalDays=diffDays(goal.start,goal.target);
+  const weeks=Math.max(1,Math.floor(totalDays/7));
+  const warnings=[];
+  if(goal.type==="marathon"&&weeks<12)
+    warnings.push("距離目標只有約 "+weeks+" 週；一般馬拉松備賽建議至少 12–16 週，請評估是否調整目標日期或改跑較短距離。");
+  if(goal.exp==="beginner"&&goal.type==="marathon")
+    warnings.push("初學者請循序漸進，如出現持續痛楚應停下來並諮詢專業意見。");
+  const phaseDefs=goal.type==="marathon"
+    ?[["基礎期",0.35,"建立跑量與習慣，每週增量不超過一成"],
+      ["增量期",0.35,"逐步拉長長課，加入節奏跑"],
+      ["巔峰期",0.18,"最高跑量與最長長課，之後開始減量"],
+      ["減量期（taper）",0.12,"減量保強度，充足睡眠與補碳"]]
+    :[["打基礎",0.35,"建立基本功與節奏"],["穩步推進",0.4,"按週完成核心任務"],
+      ["衝刺整合",0.25,"模擬／整合與查漏補缺"]];
+  const phases=[];let cursor=goal.start;
+  phaseDefs.forEach((pd,i)=>{
+    const span=i===phaseDefs.length-1?diffDays(cursor,goal.target)
+      :Math.max(6,Math.round(totalDays*pd[1]));
+    const end=i===phaseDefs.length-1?addDays(goal.target,-1):addDays(cursor,span-1);
+    phases.push({name:pd[0],start:cursor,end,focus:pd[2]});
+    cursor=addDays(end,1);
+  });
+  const tasks=[];
+  phases.forEach(ph=>{
+    let s=ph.start,wi=1;
+    while(s<=ph.end&&tasks.length<70){
+      const e=addDays(s,6)<ph.end?addDays(s,6):ph.end;
+      tasks.push({title:ph.name+"第 "+wi+" 週",start:s,end:e,milestone:false,
+        plan:ph.focus+"。每週安排 "+goal.days+" 日"+(goal.time?"，每次 "+goal.time:"")+
+          "，其餘日子休息或輕量活動。"});
+      s=addDays(e,1);wi++;
+    }
+    tasks.push({title:ph.name+"里程碑檢視",start:ph.end,end:ph.end,milestone:true,
+      plan:"檢視本階段完成情況，按身體與進度調整下一階段。"});
+  });
+  tasks.push({title:goal.type==="marathon"?"比賽日："+goal.name:"目標日："+goal.name,
+    start:goal.target,end:goal.target,milestone:true,
+    plan:goal.type==="marathon"?"按計劃配速完成，賽前準備好裝備與補給。":"完成目標，記錄成果。"});
+  if(goal.type==="marathon")
+    tasks.push({title:"賽後恢復",start:addDays(goal.target,1),end:addDays(goal.target,7),
+      milestone:false,plan:"輕量活動、伸展與充足休息，之後再檢討。"});
+  tasks.sort((a,b)=>a.start<b.start?-1:1);
+  $("#aiStatus").textContent="已用本機範本生成預覽（非 AI）。設定 API key 後可生成個人化計劃。";
+  showAiPreview({summary:"本機範本按 "+weeks+" 週時間分階段排程，僅作流程示範與起步參考。",
+    feasibility:warnings.length?"時間較緊，請留意警告":"時間大致可行",
+    warnings,phases,tasks},
+    {goalName:goal.name,type:goal.type,targetDate:goal.target,replanGoalId:""});
+});
+
+/* ================= 初始化 ================= */
+if(!storageOK)
+  showStorageBanner("此瀏覽器目前不允許本地儲存，資料只會保留在今次開啟期間。請改用一般瀏覽器視窗，或定期匯出 JSON 備份。");
+fillLunarSelects();
+$("#storageNote").textContent=storageOK
+  ?"資料自動儲存於本機瀏覽器（localStorage）。"
+  :"本地儲存不可用，目前為記憶體模式。";
+render();
+</script>
+</body>
+</html>
