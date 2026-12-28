@@ -277,6 +277,12 @@ dialog::backdrop{background:rgba(10,16,22,.5)}
 .check{display:flex!important;align-items:center;gap:9px;font-weight:600!important;padding:9px 0}
 .check input{width:20px!important;height:20px;flex:none;margin:0!important}
 .dlg-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;align-items:center}
+#welcomeDialog{width:720px}
+.welcome-list{margin:6px 0 12px;padding-left:20px;line-height:1.65;font-size:14.5px}
+.welcome-list li{margin:4px 0}
+.dlg-in h3{margin:16px 0 6px;font-size:16px}
+#welcomeDeclined{margin-top:14px}
+.welcome-actions{position:sticky;bottom:-20px;background:var(--panel);padding:12px 0 4px;margin-top:8px}
 .dlg-actions .spacer{flex:1}
 .err{color:var(--danger);font-weight:600;font-size:14px;min-height:1.4em}
 .note{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 13px;font-size:13.5px}
@@ -315,7 +321,7 @@ body.print-bw .cal{filter:grayscale(1)}
 /* ---------- print ---------- */
 @media print{
   body{background:#fff!important;color:#000;padding:0}
-  .toolbar,.catbar,.panels,footer,.dayinfo,.banner,#toast,#printBar,.st-add,.st-move-row,
+  .toolbar,.catbar,.panels,footer,.dayinfo,.banner,#toast,#printBar,#welcomeDialog,.st-add,.st-move-row,
   .month-lbl button,.no-print{display:none!important}
   .wrap{max-width:none;padding:0}
   .cal-scroll{overflow:visible;border:0;box-shadow:none;border-radius:0;margin:0}
@@ -442,6 +448,7 @@ body.print-bw .cal{filter:grayscale(1)}
         <button class="btn" id="demoBtn">載入示範事項</button>
         <button class="btn danger" id="clearBtn">清除所有本地資料</button>
         <button class="btn" id="privacyBtn">私隱與使用條款</button>
+        <button class="btn" id="aboutBtn">關於 GoGoals</button>
       </div>
       <p class="hint" id="storageNote" style="margin-top:12px"></p>
     </div>
@@ -451,9 +458,41 @@ body.print-bw .cal{filter:grayscale(1)}
     香港公眾假期：2026、2027 年按香港政府一站通公布日期（<a href="https://www.gov.hk/tc/about/abouthk/holiday/2027.htm" target="_blank" rel="noopener">gov.hk</a>）；2028 年為按曆法推算的預計日期，政府刊憲後可能調整。農曆日期按中國農曆曆表計算，農曆紀念日每年按同一曆表自動換算為西曆日期。每週由星期日開始。<br>
     <b>GoGoals 全年目標規劃</b> · <a href="https://gogoals.net/">gogoals.net</a> ·
     <a href="https://github.com/aitomlee/gogoals" target="_blank" rel="noopener">GitHub 原始碼（MIT）</a> ·
-    <button type="button" id="privacyBtn2" style="border:0;background:none;padding:0;min-height:0;color:var(--accent);text-decoration:underline;cursor:pointer;font:inherit">私隱與使用條款</button>
+    <button type="button" id="privacyBtn2" style="border:0;background:none;padding:0;min-height:0;color:var(--accent);text-decoration:underline;cursor:pointer;font:inherit">私隱與使用條款</button> ·
+    <button type="button" id="aboutBtn2" style="border:0;background:none;padding:0;min-height:0;color:var(--accent);text-decoration:underline;cursor:pointer;font:inherit">關於 GoGoals</button>
   </footer>
 </div>
+
+<!-- 首次到訪：介紹與私隱同意 -->
+<dialog id="welcomeDialog" aria-labelledby="welcomeHeading" aria-describedby="welcomeIntro">
+  <div class="dlg-in">
+    <h2 id="welcomeHeading">歡迎使用 GoGoals 全年目標規劃</h2>
+    <p class="sub" id="welcomeIntro">一眼睇晒成年，平行推進每個目標。開始之前，請先了解呢個 app 點運作，同你嘅資料會點處理。</p>
+    <h3>呢個 app 做啲乜</h3>
+    <ul class="welcome-list">
+      <li><b>一年一頁，每月一行</b>：全年計劃一覽無遺，可放大到季度、月份或週。</li>
+      <li><b>平行任務</b>：同一日多個目標自動分行（lane）顯示，唔會互相遮住；拖拉即可安排、改期同拉長。</li>
+      <li><b>香港假期與農曆</b>：預載香港公眾假期同農曆日期，農曆生日等紀念日每年自動換算。</li>
+      <li><b>Sometime 暫存</b>：未定日期嘅想法先放低，之後再拖入日曆。</li>
+      <li><b>AI 目標規劃</b>：例如為馬拉松比賽日排訓練計劃；使用你自己嘅 AI API key（自備 key）。</li>
+    </ul>
+    <h3>資料私隱重點</h3>
+    <ul class="welcome-list">
+      <li><b>唔使註冊、唔使登入。</b></li>
+      <li>你所有事項同設定<b>只儲存在你自己瀏覽器</b>（localStorage），唔會上傳去我哋嘅伺服器，我哋亦睇唔到你嘅資料。</li>
+      <li><b>冇廣告、冇追蹤分析。</b></li>
+      <li>換裝置、換瀏覽器或清除瀏覽器資料，資料就會消失；請定期用「匯出 JSON」備份。</li>
+      <li>AI 功能只有你主動使用嗰陣，先會將你輸入嘅內容<b>直接傳去你揀嘅 AI 服務商</b>，唔經我哋伺服器；API key 預設只存今次 session，你可選擇記住喺本機。AI 建議僅供參考。</li>
+    </ul>
+    <p style="font-size:14px">詳情請睇<button type="button" id="welcomeTerms" style="border:0;background:none;padding:0;min-height:0;color:var(--accent);text-decoration:underline;cursor:pointer;font:inherit">《私隱與使用條款》</button>。撳「同意並開始使用」，即表示你明白並接受上述安排。</p>
+    <p class="note" id="welcomeDeclined" hidden aria-live="polite">你選擇了不同意，所以暫時未能使用 GoGoals。你可以先閱讀《私隱與使用條款》，再考慮；同意後即可開始使用，唔同意亦可以直接關閉呢個分頁。</p>
+    <div class="dlg-actions welcome-actions">
+      <button type="button" class="btn" id="welcomeDisagree">不同意</button>
+      <div class="spacer"></div>
+      <button type="button" class="btn primary" id="welcomeAgree">同意並開始使用</button>
+    </div>
+  </div>
+</dialog>
 
 <!-- 私隱與使用條款 -->
 <dialog id="privacyDialog" aria-labelledby="privacyHeading">
@@ -2353,6 +2392,47 @@ $("#importFile").addEventListener("change",e=>{
 $("#privacyBtn").addEventListener("click",()=>openDlg("#privacyDialog"));
 $("#privacyBtn2").addEventListener("click",()=>openDlg("#privacyDialog"));
 $("#privacyClose").addEventListener("click",()=>closeDlg("#privacyDialog"));
+/* ================= 首次到訪介紹與私隱同意 ================= */
+const CONSENT_KEY="gogoals:consent:v1",CONSENT_VERSION=1;
+let welcomeGate=false;
+function hasConsent(){
+  for(const store of [localStorage,sessionStorage]){
+    try{const raw=store.getItem(CONSENT_KEY);
+      if(raw){const c=JSON.parse(raw);if(c&&c.version===CONSENT_VERSION)return true;}}
+    catch(e){}
+  }
+  return false;
+}
+function storeConsent(){
+  const val=JSON.stringify({version:CONSENT_VERSION,agreedAt:new Date().toISOString()});
+  try{localStorage.setItem(CONSENT_KEY,val);return;}
+  catch(e){try{sessionStorage.setItem(CONSENT_KEY,val);}catch(e2){}}
+}
+function openWelcome(gate){
+  welcomeGate=!!gate;
+  $("#welcomeDeclined").hidden=true;
+  $("#welcomeDisagree").hidden=!welcomeGate;
+  $("#welcomeAgree").textContent=welcomeGate?"同意並開始使用":"關閉";
+  openDlg("#welcomeDialog");
+  $("#welcomeAgree").focus();
+}
+$("#welcomeDialog").addEventListener("cancel",e=>{if(welcomeGate)e.preventDefault();});
+$("#welcomeDialog").addEventListener("click",e=>{
+  if(welcomeGate&&e.target===$("#welcomeDialog"))e.preventDefault();
+});
+$("#welcomeTerms").addEventListener("click",()=>openDlg("#privacyDialog"));
+$("#welcomeDisagree").addEventListener("click",()=>{
+  $("#welcomeDeclined").hidden=false;
+  $("#welcomeDeclined").scrollIntoView({block:"nearest"});
+  $("#welcomeAgree").focus();
+});
+$("#welcomeAgree").addEventListener("click",()=>{
+  if(welcomeGate){storeConsent();welcomeGate=false;toast("歡迎使用 GoGoals");}
+  closeDlg("#welcomeDialog");
+});
+$("#aboutBtn").addEventListener("click",()=>openWelcome(false));
+$("#aboutBtn2").addEventListener("click",()=>openWelcome(false));
+
 $("#demoBtn").addEventListener("click",()=>{
   const y=view.year;
   const demo=[
@@ -2793,6 +2873,7 @@ $("#storageNote").textContent=storageOK
   ?"資料自動儲存於本機瀏覽器（localStorage）。"
   :"本地儲存不可用，目前為記憶體模式。";
 render();
+if(!hasConsent())openWelcome(true);
 </script>
 </body>
 </html>
